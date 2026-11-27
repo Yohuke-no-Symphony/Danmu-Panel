@@ -57,3 +57,21 @@ Danmu Neo をベースとし、[GPL-3.0](LICENSE) で公開しています。サ
 ```sh
 git submodule update --init --recursive
 ```
+
+### リリースパッケージの作成
+
+.NET 10 SDK と PowerShell 7.2 以降を使用してください。macOS では NSIS コンパイラーをインストールして既定のリリースコマンドを実行すると、Windows x64 用のインストーラーと macOS ARM64 用の DMG を作成できます。
+
+```sh
+brew install makensis
+pwsh -NoProfile -File ./release.ps1
+```
+
+Windows では既定のリリースコマンドで Windows x64 用のインストーラーを作成します。Windows 用のパッケージには NSIS 3.11 以降が必要です。スクリプトは `-NsisPath` で指定したパス、`PATH` 上の `makensis`、Windows の Program Files の標準インストール先の順に検索します。
+
+```sh
+pwsh -NoProfile -File ./release.ps1 -RuntimeIdentifier win-x64
+pwsh -NoProfile -File ./release.ps1 -RuntimeIdentifier osx-arm64
+```
+
+`-RuntimeIdentifier` で作成するパッケージを一つ選べます。`osx-arm64` を指定する場合は macOS で実行してください。選択したターゲットの `Yohuke-Danmu-Panel-<バージョン>-win-x64-setup.exe` と `Yohuke-Danmu-Panel-<バージョン>-osx-arm64.dmg` の既定の出力先は `Artifacts/Publish` です。`-Clean` は出力先全体を削除します。`-SkipRestore` を使用する場合は、選択したすべてのターゲットの依存関係を事前に復元してください。

@@ -27,11 +27,17 @@ function Invoke-WindowsInstallerCommand
     return $output -join [Environment]::NewLine
 }
 
+function Test-NsisWindowsHost
+{
+    return $IsWindows
+}
+
 function Resolve-WindowsNsisCompiler
 {
     param([string]$NsisPath)
 
     $ErrorActionPreference = "Stop"
+    $isWindowsHost = Test-NsisWindowsHost
     $compiler = $NsisPath
 
     if ([string]::IsNullOrWhiteSpace($compiler))
@@ -42,7 +48,7 @@ function Resolve-WindowsNsisCompiler
         {
             $compiler = $command.Path
         }
-        else
+        elseif ($isWindowsHost)
         {
             foreach ($prefix in @(${env:ProgramFiles(x86)}, $env:ProgramFiles))
             {
@@ -64,11 +70,17 @@ function Resolve-WindowsNsisCompiler
 
     if ([string]::IsNullOrWhiteSpace($compiler) -or -not (Test-Path -LiteralPath $compiler -PathType Leaf))
     {
-        throw "Missing NSIS compiler. Install NSIS 3.11 or newer and add makensis to PATH, or supply -NsisPath with the makensis.exe path."
+        if ($isWindowsHost)
+        {
+            throw "Missing NSIS compiler. Install NSIS 3.11 or newer and add makensis to PATH, or supply -NsisPath with the makensis.exe path."
+        }
+
+        throw "Missing NSIS compiler. On macOS, run 'brew install makensis' for NSIS 3.11 or newer, or supply -NsisPath with the makensis path."
     }
 
     $compiler = (Resolve-Path -LiteralPath $compiler).ProviderPath
-    $versionOutput = (Invoke-WindowsInstallerCommand -FilePath $compiler -Arguments @("/VERSION")).Trim()
+    $optionPrefix = if ($isWindowsHost) { "/" } else { "-" }
+    $versionOutput = (Invoke-WindowsInstallerCommand -FilePath $compiler -Arguments @("${optionPrefix}VERSION")).Trim()
 
     if ($versionOutput -notmatch '^v?([0-9]+\.[0-9]+(?:\.[0-9]+)?)$' -or [version]$Matches[1] -lt [version]"3.11")
     {
@@ -283,7 +295,15 @@ function New-WindowsInstaller
         }
 
         [System.IO.File]::WriteAllLines($configuration, [string[]]$content, [System.Text.UTF8Encoding]::new($false))
-        $arguments = @("/NOCD", "/WX", "/V3", "/INPUTCHARSET", "UTF8", "/DDANMUPANEL_CONFIG_FILE=$configuration", $scriptPath)
+        $optionPrefix = if (Test-NsisWindowsHost) { "/" } else { "-" }
+        $arguments = @(
+            "${optionPrefix}NOCD",
+            "${optionPrefix}WX",
+            "${optionPrefix}V3",
+            "${optionPrefix}INPUTCHARSET", "UTF8",
+            "${optionPrefix}DDANMUPANEL_CONFIG_FILE=$configuration",
+            $scriptPath
+        )
         $null = Invoke-WindowsInstallerCommand -FilePath $compiler -Arguments $arguments
 
         if (-not (Test-Path -LiteralPath $compiled -PathType Leaf) -or (Get-Item -LiteralPath $compiled).Length -eq 0)

@@ -40,6 +40,7 @@ Describe 'Release platform boundaries' {
         $MacCodeSignIdentity = '-'
         $NsisPath = $null
         $Version = $null
+        $RuntimeIdentifier = $null
         $SkipRestore = $false
         $Clean = $false
 
@@ -68,7 +69,7 @@ Describe 'Release platform boundaries' {
     }
 
     It 'checks the Core submodule before cleaning or restoring' {
-        Mock Get-PublishRuntimeIdentifier { 'win-x64' }
+        Mock Get-ReleaseHost { 'Windows' }
         $Clean = $true
         Remove-Item -LiteralPath $coreProjectPath
 
@@ -79,8 +80,13 @@ Describe 'Release platform boundaries' {
         Should -Invoke Publish-Runtime -Times 0 -Exactly
     }
 
-    It 'publishes Windows without requiring macOS resources or tools' {
-        Mock Get-PublishRuntimeIdentifier { 'win-x64' }
+    It 'publishes Windows without macOS prerequisites for <Selection>' -ForEach @(
+        @{ Selection = 'the Windows default'; HostPlatform = 'Windows'; Target = $null }
+        @{ Selection = 'an explicit Windows target on Windows'; HostPlatform = 'Windows'; Target = 'win-x64' }
+        @{ Selection = 'an explicit Windows target on macOS'; HostPlatform = 'macOS'; Target = 'win-x64' }
+    ) {
+        Mock Get-ReleaseHost { $HostPlatform }
+        $RuntimeIdentifier = $Target
 
         Invoke-Release
 
@@ -105,8 +111,9 @@ Describe 'Release platform boundaries' {
         Test-Path -LiteralPath $macReadmePath | Should -BeFalse
     }
 
-    It 'publishes only macOS and forwards the version and signing identity' {
-        Mock Get-PublishRuntimeIdentifier { 'osx-arm64' }
+    It 'publishes only macOS when requested and forwards the version and signing identity' {
+        Mock Get-ReleaseHost { 'macOS' }
+        $RuntimeIdentifier = 'osx-arm64'
         New-Item -ItemType Directory -Path (Split-Path $macReadmePath -Parent) -Force | Out-Null
         Set-Content -LiteralPath $macReadmePath -Value 'first launch guide'
         $Version = '2.3.4.5'
@@ -135,12 +142,60 @@ Describe 'Release platform boundaries' {
         Should -Invoke Resolve-WindowsNsisCompiler -Times 0 -Exactly
     }
 
+    It 'publishes the Windows installer before the macOS DMG by default on macOS' {
+        Mock Get-ReleaseHost { 'macOS' }
+        New-Item -ItemType Directory -Path (Split-Path $macReadmePath -Parent) -Force | Out-Null
+        Set-Content -LiteralPath $macReadmePath -Value 'first launch guide'
+        $explicitCompilerPath = Join-Path $repoRoot 'NSIS with spaces/makensis'
+        $NsisPath = $explicitCompilerPath
+        $releaseEvents = [System.Collections.Generic.List[string]]::new()
+        Mock Publish-Runtime { $releaseEvents.Add("publish $RuntimeIdentifier") }
+        Mock New-WindowsInstaller {
+            $releaseEvents.Add('package win-x64')
+            Join-Path $publishRoot 'fixture-setup.exe'
+        }
+        Mock New-MacDmg { $releaseEvents.Add('package osx-arm64') }
+
+        Invoke-Release
+
+        ($releaseEvents -join ', ') | Should -Be 'publish win-x64, package win-x64, publish osx-arm64, package osx-arm64'
+        Should -Invoke Resolve-WindowsNsisCompiler -Times 1 -Exactly -ParameterFilter { $NsisPath -eq $explicitCompilerPath }
+        Should -Invoke Invoke-DotNet -Times 1 -Exactly -ParameterFilter {
+            $Arguments.Count -eq 2 -and $Arguments[0] -eq 'restore' -and $Arguments[1] -eq $solutionPath
+        }
+    }
+
+    It 'checks the <Missing> prerequisite for a dual release before cleaning or building either target' -ForEach @(
+        @{ Missing = 'NSIS compiler' }
+        @{ Missing = 'macOS tool' }
+    ) {
+        Mock Get-ReleaseHost { 'macOS' }
+        New-Item -ItemType Directory -Path (Split-Path $macReadmePath -Parent) -Force | Out-Null
+        Set-Content -LiteralPath $macReadmePath -Value 'first launch guide'
+        $Clean = $true
+
+        if ($Missing -eq 'NSIS compiler')
+        {
+            Mock Resolve-WindowsNsisCompiler { throw 'NSIS compiler unavailable.' }
+        }
+        else
+        {
+            Mock Assert-CommandExists { throw 'hdiutil unavailable.' } -ParameterFilter { $Name -eq 'hdiutil' }
+        }
+
+        { Invoke-Release } | Should -Throw '*unavailable*'
+
+        Get-Content -LiteralPath $existingArtifact | Should -Be 'existing artifact'
+        Should -Invoke Invoke-DotNet -Times 0 -Exactly
+        Should -Invoke Publish-Runtime -Times 0 -Exactly
+    }
+
     It 'checks missing <Missing> before cleaning or restoring on Windows' -ForEach @(
         @{ Missing = 'builder' }
         @{ Missing = 'template' }
         @{ Missing = 'compiler' }
     ) {
-        Mock Get-PublishRuntimeIdentifier { 'win-x64' }
+        Mock Get-ReleaseHost { 'Windows' }
         $Clean = $true
 
         if ($Missing -eq 'builder')
@@ -164,7 +219,7 @@ Describe 'Release platform boundaries' {
     }
 
     It 'forwards the explicit NSIS compiler path on Windows' {
-        Mock Get-PublishRuntimeIdentifier { 'win-x64' }
+        Mock Get-ReleaseHost { 'Windows' }
         $NsisPath = 'C:\NSIS with spaces\makensis.exe'
 
         Invoke-Release
@@ -174,8 +229,9 @@ Describe 'Release platform boundaries' {
         }
     }
 
-    It 'rejects a Windows-only compiler option on macOS before cleaning output' {
-        Mock Get-PublishRuntimeIdentifier { 'osx-arm64' }
+    It 'rejects the NSIS compiler option for a macOS-only release before cleaning output' {
+        Mock Get-ReleaseHost { 'macOS' }
+        $RuntimeIdentifier = 'osx-arm64'
         $NsisPath = 'makensis'
         $Clean = $true
 
@@ -196,7 +252,8 @@ Describe 'Release platform boundaries' {
         @{ Missing = 'hdiutil' }
         @{ Missing = 'ln' }
     ) {
-        Mock Get-PublishRuntimeIdentifier { 'osx-arm64' }
+        Mock Get-ReleaseHost { 'macOS' }
+        $RuntimeIdentifier = 'osx-arm64'
         $Clean = $true
 
         if ($Missing -ne 'guide')
@@ -214,7 +271,7 @@ Describe 'Release platform boundaries' {
     }
 
     It 'rejects unsupported hosts before changing output' {
-        Mock Get-PublishRuntimeIdentifier { throw 'Unsupported release host.' }
+        Mock Get-ReleaseHost { throw 'Unsupported release host.' }
         $Clean = $true
 
         { Invoke-Release } | Should -Throw '*Unsupported release host*'
@@ -224,8 +281,26 @@ Describe 'Release platform boundaries' {
         Should -Invoke Publish-Runtime -Times 0 -Exactly
     }
 
+    It 'rejects a macOS target on Windows before changing output' {
+        Mock Get-ReleaseHost { 'Windows' }
+        $RuntimeIdentifier = 'osx-arm64'
+        $Clean = $true
+
+        { Invoke-Release } | Should -Throw '*osx-arm64 release target requires macOS*'
+
+        Get-Content -LiteralPath $existingArtifact | Should -Be 'existing artifact'
+        Should -Invoke Invoke-DotNet -Times 0 -Exactly
+        Should -Invoke Publish-Runtime -Times 0 -Exactly
+    }
+
+    It 'rejects an unknown target at the release entry point' {
+        { & $releasePath -RuntimeIdentifier 'win-arm64' -OutputDirectory $publishRoot -Clean } | Should -Throw '*win-arm64*'
+
+        Get-Content -LiteralPath $existingArtifact | Should -Be 'existing artifact'
+    }
+
     It 'rejects an invalid version before cleaning output' {
-        Mock Get-PublishRuntimeIdentifier { 'win-x64' }
+        Mock Get-ReleaseHost { 'Windows' }
         $Version = 'invalid'
         $Clean = $true
 
@@ -236,21 +311,24 @@ Describe 'Release platform boundaries' {
         Should -Invoke Publish-Runtime -Times 0 -Exactly
     }
 
-    It 'honors SkipRestore while still publishing the selected platform' {
-        Mock Get-PublishRuntimeIdentifier { 'win-x64' }
+    It 'honors SkipRestore while still publishing both default macOS targets' {
+        Mock Get-ReleaseHost { 'macOS' }
+        New-Item -ItemType Directory -Path (Split-Path $macReadmePath -Parent) -Force | Out-Null
+        Set-Content -LiteralPath $macReadmePath -Value 'first launch guide'
         $SkipRestore = $true
 
         Invoke-Release
 
         Should -Invoke Invoke-DotNet -Times 0 -Exactly
         Should -Invoke Publish-Runtime -Times 1 -Exactly -ParameterFilter { $RuntimeIdentifier -eq 'win-x64' }
+        Should -Invoke Publish-Runtime -Times 1 -Exactly -ParameterFilter { $RuntimeIdentifier -eq 'osx-arm64' }
     }
 
     It 'rejects version component <Value> before cleaning output' -ForEach @(
         @{ Value = '1.2.65535' }
         @{ Value = '9999999999999999.0' }
     ) {
-        Mock Get-PublishRuntimeIdentifier { 'win-x64' }
+        Mock Get-ReleaseHost { 'Windows' }
         $Version = $Value
         $Clean = $true
 
@@ -261,7 +339,7 @@ Describe 'Release platform boundaries' {
     }
 
     It 'cleans existing output only after prerequisites have passed' {
-        Mock Get-PublishRuntimeIdentifier { 'win-x64' }
+        Mock Get-ReleaseHost { 'Windows' }
         $Clean = $true
 
         Invoke-Release
@@ -276,18 +354,18 @@ Describe 'Release platform boundaries' {
 }
 
 Describe 'Release host detection' {
-    It 'resolves the runtime identifier for the actual host' {
+    It 'detects the actual release host' {
         if ($IsWindows)
         {
-            Get-PublishRuntimeIdentifier | Should -Be 'win-x64'
+            Get-ReleaseHost | Should -Be 'Windows'
         }
         elseif ($IsMacOS)
         {
-            Get-PublishRuntimeIdentifier | Should -Be 'osx-arm64'
+            Get-ReleaseHost | Should -Be 'macOS'
         }
         else
         {
-            { Get-PublishRuntimeIdentifier } | Should -Throw '*Unsupported release host*'
+            { Get-ReleaseHost } | Should -Throw '*Unsupported release host*'
         }
     }
 }

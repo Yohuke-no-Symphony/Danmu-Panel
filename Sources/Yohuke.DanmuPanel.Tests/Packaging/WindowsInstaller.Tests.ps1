@@ -16,6 +16,7 @@ Describe 'Windows NSIS compiler discovery' {
         $compilerPath = Join-Path $TestDrive "compiler with spaces-$([Guid]::NewGuid().ToString('N'))/makensis.exe"
         [IO.Directory]::CreateDirectory((Split-Path $compilerPath -Parent)) | Out-Null
         [IO.File]::WriteAllText($compilerPath, 'compiler fixture')
+        Mock Test-NsisWindowsHost { $true }
         Mock Invoke-WindowsInstallerCommand { 'v3.13' }
         Mock Get-Command { $null } -ParameterFilter { $Name -in @('makensis', 'makensis.exe') }
     }
@@ -25,14 +26,19 @@ Describe 'Windows NSIS compiler discovery' {
         ${env:ProgramFiles(x86)} = $originalProgramFilesX86
     }
 
-    It 'validates an explicit compiler path without searching PATH' {
+    It 'validates an explicit compiler path on <HostPlatform> without searching PATH' -ForEach @(
+        @{ HostPlatform = 'Windows'; OptionPrefix = '/' }
+        @{ HostPlatform = 'macOS'; OptionPrefix = '-' }
+    ) {
+        Mock Test-NsisWindowsHost { $OptionPrefix -eq '/' }
+
         $result = Resolve-WindowsNsisCompiler -NsisPath $compilerPath
 
         $result.Path | Should -Be $compilerPath
         $result.Version | Should -Be '3.13'
         Should -Invoke Get-Command -Times 0 -Exactly -ParameterFilter { $Name -in @('makensis', 'makensis.exe') }
         Should -Invoke Invoke-WindowsInstallerCommand -Times 1 -Exactly -ParameterFilter {
-            $FilePath -eq $compilerPath -and $Arguments.Count -eq 1 -and $Arguments[0] -eq '/VERSION'
+            $FilePath -eq $compilerPath -and $Arguments.Count -eq 1 -and $Arguments[0] -eq "${OptionPrefix}VERSION"
         }
     }
 
@@ -45,7 +51,11 @@ Describe 'Windows NSIS compiler discovery' {
         Should -Invoke Invoke-WindowsInstallerCommand -Times 0 -Exactly
     }
 
-    It 'resolves a compiler from PATH before standard installation directories' {
+    It 'resolves a compiler from PATH on <HostPlatform>' -ForEach @(
+        @{ HostPlatform = 'Windows'; WindowsHost = $true }
+        @{ HostPlatform = 'macOS'; WindowsHost = $false }
+    ) {
+        Mock Test-NsisWindowsHost { $WindowsHost }
         Mock Get-Command { [pscustomobject]@{ Source = $compilerPath; Path = $compilerPath } } -ParameterFilter {
             $Name -in @('makensis', 'makensis.exe')
         }
@@ -76,6 +86,17 @@ Describe 'Windows NSIS compiler discovery' {
 
     It 'reports a missing compiler when PATH and standard directories are empty' {
         { Resolve-WindowsNsisCompiler } | Should -Throw '*Missing NSIS compiler*'
+
+        Should -Invoke Invoke-WindowsInstallerCommand -Times 0 -Exactly
+    }
+
+    It 'ignores Windows installation directories on macOS and suggests Homebrew' {
+        Mock Test-NsisWindowsHost { $false }
+        $standardCompiler = Join-Path ${env:ProgramFiles(x86)} 'NSIS/makensis.exe'
+        [IO.Directory]::CreateDirectory((Split-Path $standardCompiler -Parent)) | Out-Null
+        [IO.File]::WriteAllText($standardCompiler, 'Windows compiler fixture')
+
+        { Resolve-WindowsNsisCompiler } | Should -Throw '*brew install makensis*'
 
         Should -Invoke Invoke-WindowsInstallerCommand -Times 0 -Exactly
     }
@@ -230,14 +251,16 @@ Describe 'Windows installer compilation contract' {
         @(Get-ChildItem -LiteralPath $publishDirectory -Directory -Force).Count | Should -Be 1
     }
 
-    It 'compiles explicit ownership lists and cleans staging after <Outcome>' -ForEach @(
-        @{ Outcome = 'Success'; ProductVersion = '1.2.3'; FileVersion = '1.2.3.0' }
-        @{ Outcome = 'Success'; ProductVersion = '1.2'; FileVersion = '1.2.0.0' }
-        @{ Outcome = 'Success'; ProductVersion = '1.2.3.4'; FileVersion = '1.2.3.4' }
-        @{ Outcome = 'CompilerFailure'; ProductVersion = '1.2.3'; FileVersion = '1.2.3.0' }
-        @{ Outcome = 'MissingOutput'; ProductVersion = '1.2.3'; FileVersion = '1.2.3.0' }
-        @{ Outcome = 'EmptyOutput'; ProductVersion = '1.2.3'; FileVersion = '1.2.3.0' }
+    It 'compiles explicit ownership lists and cleans staging on <HostPlatform> after <Outcome>' -ForEach @(
+        @{ HostPlatform = 'Windows'; OptionPrefix = '/'; Outcome = 'Success'; ProductVersion = '1.2.3'; FileVersion = '1.2.3.0' }
+        @{ HostPlatform = 'Windows'; OptionPrefix = '/'; Outcome = 'Success'; ProductVersion = '1.2'; FileVersion = '1.2.0.0' }
+        @{ HostPlatform = 'Windows'; OptionPrefix = '/'; Outcome = 'Success'; ProductVersion = '1.2.3.4'; FileVersion = '1.2.3.4' }
+        @{ HostPlatform = 'Windows'; OptionPrefix = '/'; Outcome = 'CompilerFailure'; ProductVersion = '1.2.3'; FileVersion = '1.2.3.0' }
+        @{ HostPlatform = 'Windows'; OptionPrefix = '/'; Outcome = 'MissingOutput'; ProductVersion = '1.2.3'; FileVersion = '1.2.3.0' }
+        @{ HostPlatform = 'Windows'; OptionPrefix = '/'; Outcome = 'EmptyOutput'; ProductVersion = '1.2.3'; FileVersion = '1.2.3.0' }
+        @{ HostPlatform = 'macOS'; OptionPrefix = '-'; Outcome = 'Success'; ProductVersion = '1.2.3'; FileVersion = '1.2.3.0' }
     ) {
+        Mock Test-NsisWindowsHost { $OptionPrefix -eq '/' }
         $installerArguments.ProductVersion = $ProductVersion
         $installer = Join-Path $publishDirectory "Yohuke-Danmu-Panel-$ProductVersion-win-x64-setup.exe"
         [IO.File]::WriteAllText($installer, 'previous installer fixture')
@@ -247,14 +270,16 @@ Describe 'Windows installer compilation contract' {
         Mock Invoke-WindowsInstallerCommand {
             param($FilePath, $Arguments)
             $FilePath | Should -Be $nsisCompilerPath
-            $Arguments | Should -Contain '/NOCD'
-            $Arguments | Should -Contain '/WX'
-            $Arguments | Should -Contain '/INPUTCHARSET'
+            $Arguments | Should -Contain "${OptionPrefix}NOCD"
+            $Arguments | Should -Contain "${OptionPrefix}WX"
+            $Arguments | Should -Contain "${OptionPrefix}V3"
+            $Arguments | Should -Contain "${OptionPrefix}INPUTCHARSET"
             $Arguments | Should -Contain 'UTF8'
             $Arguments[-1] | Should -Be (Join-Path $repository 'Packaging/Windows/Yohuke.DanmuPanel.WindowsInstaller.nsi')
-            $configurationArgument = @($Arguments | Where-Object { $_.StartsWith('/DDANMUPANEL_CONFIG_FILE=') })
+            $configurationPrefix = "${OptionPrefix}DDANMUPANEL_CONFIG_FILE="
+            $configurationArgument = @($Arguments | Where-Object { $_.StartsWith($configurationPrefix) })
             $configurationArgument.Count | Should -Be 1
-            $configurationPath = $configurationArgument[0].Substring('/DDANMUPANEL_CONFIG_FILE='.Length)
+            $configurationPath = $configurationArgument[0].Substring($configurationPrefix.Length)
             $script:installerStagingFixture = Split-Path $configurationPath -Parent
             $script:installerConfigurationFixture = Get-Content -LiteralPath $configurationPath -Raw
             $script:installerIncludesFixture = Get-Content -LiteralPath (Join-Path $script:installerStagingFixture 'payload.nsh') -Raw

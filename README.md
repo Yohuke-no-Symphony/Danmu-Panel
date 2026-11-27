@@ -57,3 +57,21 @@ Initialize the shared Bilibili core before opening `Sources/Yohuke.DanmuPanel.sl
 ```sh
 git submodule update --init --recursive
 ```
+
+### Release packages
+
+Use the .NET 10 SDK and PowerShell 7.2 or later. On macOS, install the NSIS compiler and run the default release to build both the Windows x64 installer and the macOS ARM64 DMG.
+
+```sh
+brew install makensis
+pwsh -NoProfile -File ./release.ps1
+```
+
+On Windows, the default release builds the Windows x64 installer. Windows packages require NSIS 3.11 or later. The script checks `-NsisPath` first, then `PATH`, then the standard Program Files directories on Windows.
+
+```sh
+pwsh -NoProfile -File ./release.ps1 -RuntimeIdentifier win-x64
+pwsh -NoProfile -File ./release.ps1 -RuntimeIdentifier osx-arm64
+```
+
+Use `-RuntimeIdentifier` to build one package. The `osx-arm64` target requires macOS. The default output directory `Artifacts/Publish` contains `Yohuke-Danmu-Panel-<version>-win-x64-setup.exe` and `Yohuke-Danmu-Panel-<version>-osx-arm64.dmg` for the selected targets. `-Clean` clears the entire output directory. With `-SkipRestore`, restore all selected runtime identifiers in advance.

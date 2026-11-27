@@ -5,7 +5,8 @@ param(
     [string]$MacCodeSignIdentity = "-",
     [string]$NsisPath,
     [switch]$SkipRestore,
-    [switch]$Clean
+    [switch]$Clean,
+    [ValidateSet("win-x64", "osx-arm64")][string]$RuntimeIdentifier
 )
 
 $ErrorActionPreference = "Stop"
@@ -81,19 +82,43 @@ function Assert-CommandExists
     }
 }
 
-function Get-PublishRuntimeIdentifier
+function Get-ReleaseHost
 {
     if ([System.Runtime.InteropServices.RuntimeInformation]::IsOSPlatform([System.Runtime.InteropServices.OSPlatform]::Windows))
     {
-        return "win-x64"
+        return "Windows"
     }
 
     if ([System.Runtime.InteropServices.RuntimeInformation]::IsOSPlatform([System.Runtime.InteropServices.OSPlatform]::OSX))
     {
-        return "osx-arm64"
+        return "macOS"
     }
 
     throw "Unsupported release host. Run release.ps1 on Windows or macOS."
+}
+
+function Get-PublishRuntimeIdentifiers
+{
+    param([string]$RequestedRuntimeIdentifier)
+
+    $releaseHost = Get-ReleaseHost
+
+    if ($releaseHost -eq "Windows" -and $RequestedRuntimeIdentifier -eq "osx-arm64")
+    {
+        throw "The osx-arm64 release target requires macOS."
+    }
+
+    if ($RequestedRuntimeIdentifier)
+    {
+        return $RequestedRuntimeIdentifier.ToLowerInvariant()
+    }
+
+    if ($releaseHost -eq "macOS")
+    {
+        return "win-x64", "osx-arm64"
+    }
+
+    return "win-x64"
 }
 
 function Get-ProjectVersion
@@ -422,27 +447,29 @@ function New-MacDmg
 
 function Invoke-Release
 {
-    $runtimeIdentifier = Get-PublishRuntimeIdentifier
+    $runtimeIdentifiers = @(Get-PublishRuntimeIdentifiers -RequestedRuntimeIdentifier $RuntimeIdentifier)
+    $publishWindows = $runtimeIdentifiers -contains "win-x64"
+    $publishMacOS = $runtimeIdentifiers -contains "osx-arm64"
     Assert-PathExists $solutionPath "Solution"
     Assert-PathExists $projectPath "Project"
     Assert-PathExists $coreProjectPath "Core submodule (run git submodule update --init --recursive)"
     Assert-PathExists $iconPath "Icon"
     Assert-CommandExists "dotnet"
 
-    if ($runtimeIdentifier -eq "win-x64")
+    if ($publishWindows)
     {
         Assert-PathExists $windowsInstallerScriptPath "Windows installer builder"
         Assert-PathExists $windowsInstallerTemplatePath "Windows installer template"
         . $windowsInstallerScriptPath
         $nsisCompiler = Resolve-WindowsNsisCompiler -NsisPath $NsisPath
     }
-    else
+    elseif (-not [string]::IsNullOrWhiteSpace($NsisPath))
     {
-        if (-not [string]::IsNullOrWhiteSpace($NsisPath))
-        {
-            throw "NsisPath is only supported when releasing on Windows."
-        }
+        throw "NsisPath is only supported when publishing win-x64."
+    }
 
+    if ($publishMacOS)
+    {
         Assert-PathExists $macReadmePath "macOS first-launch guide"
 
         foreach ($command in @("sips", "iconutil", "codesign", "xattr", "chmod", "ditto", "hdiutil", "ln"))
@@ -466,14 +493,12 @@ function Invoke-Release
         Invoke-DotNet @("restore", $solutionPath)
     }
 
-    $artifactBaseName = "$($appName.Replace(' ', '-'))-$resolvedVersion"
-
-    if ($runtimeIdentifier -eq "win-x64")
+    if ($publishWindows)
     {
         $winPublishPath = Join-Path $publishRoot "win-x64"
         $winExecutablePath = Join-Path $winPublishPath "$executableName.exe"
 
-        Publish-Runtime -RuntimeIdentifier $runtimeIdentifier -OutputPath $winPublishPath -PublishVersion $resolvedVersion
+        Publish-Runtime -RuntimeIdentifier "win-x64" -OutputPath $winPublishPath -PublishVersion $resolvedVersion
         Assert-PathExists $winExecutablePath "Windows executable"
         Assert-LanguagePacks -Directory (Join-Path $winPublishPath "i18n")
         $winInstallerPath = New-WindowsInstaller -PayloadDirectory $winPublishPath -PublishDirectory $publishRoot `
@@ -481,21 +506,24 @@ function Invoke-Release
 
         Write-Host "Published Windows app: $winExecutablePath"
         Write-Host "Published Windows installer: $winInstallerPath"
-        return
     }
 
-    $macRootPath = Join-Path $publishRoot "osx-arm64"
-    $macPublishPath = Join-Path $macRootPath "publish"
-    $macBundlePath = Join-Path $macRootPath "$appName.app"
-    $macDmgPath = Join-Path $publishRoot "$artifactBaseName-osx-arm64.dmg"
+    if ($publishMacOS)
+    {
+        $artifactBaseName = "$($appName.Replace(' ', '-'))-$resolvedVersion"
+        $macRootPath = Join-Path $publishRoot "osx-arm64"
+        $macPublishPath = Join-Path $macRootPath "publish"
+        $macBundlePath = Join-Path $macRootPath "$appName.app"
+        $macDmgPath = Join-Path $publishRoot "$artifactBaseName-osx-arm64.dmg"
 
-    Publish-Runtime -RuntimeIdentifier $runtimeIdentifier -OutputPath $macPublishPath -PublishVersion $resolvedVersion
-    New-MacAppBundle -PublishPath $macPublishPath -BundlePath $macBundlePath -Version $resolvedVersion
-    Sign-MacAppBundle -BundlePath $macBundlePath -Identity $MacCodeSignIdentity
-    New-MacDmg -BundlePath $macBundlePath -ReadmePath $macReadmePath -OutputPath $macDmgPath
+        Publish-Runtime -RuntimeIdentifier "osx-arm64" -OutputPath $macPublishPath -PublishVersion $resolvedVersion
+        New-MacAppBundle -PublishPath $macPublishPath -BundlePath $macBundlePath -Version $resolvedVersion
+        Sign-MacAppBundle -BundlePath $macBundlePath -Identity $MacCodeSignIdentity
+        New-MacDmg -BundlePath $macBundlePath -ReadmePath $macReadmePath -OutputPath $macDmgPath
 
-    Write-Host "Published macOS app: $macBundlePath"
-    Write-Host "Published macOS DMG: $macDmgPath"
+        Write-Host "Published macOS app: $macBundlePath"
+        Write-Host "Published macOS DMG: $macDmgPath"
+    }
 }
 
 Invoke-Release

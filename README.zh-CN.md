@@ -57,3 +57,21 @@ dotnet test Sources/Yohuke.DanmuPanel.Tests/Yohuke.DanmuPanel.Tests.csproj --fil
 ```sh
 git submodule update --init --recursive
 ```
+
+### 生成发布包
+
+使用 .NET 10 SDK 和 PowerShell 7.2 或更高版本。在 macOS 上安装 NSIS 编译器后，运行默认发布命令即可同时生成 Windows x64 安装包和 macOS ARM64 DMG。
+
+```sh
+brew install makensis
+pwsh -NoProfile -File ./release.ps1
+```
+
+在 Windows 上，默认发布命令生成 Windows x64 安装包。Windows 安装包需要 NSIS 3.11 或更高版本。脚本依次查找 `-NsisPath` 指定的编译器、`PATH` 中的 `makensis` 和 Windows 上 Program Files 下的标准安装目录。
+
+```sh
+pwsh -NoProfile -File ./release.ps1 -RuntimeIdentifier win-x64
+pwsh -NoProfile -File ./release.ps1 -RuntimeIdentifier osx-arm64
+```
+
+通过 `-RuntimeIdentifier` 可单独生成指定平台的包，`osx-arm64` 需要在 macOS 上执行。所选目标的 `Yohuke-Danmu-Panel-<版本>-win-x64-setup.exe` 和 `Yohuke-Danmu-Panel-<版本>-osx-arm64.dmg` 默认写入 `Artifacts/Publish`。`-Clean` 会清空整个输出目录。使用 `-SkipRestore` 时，需提前还原所有所选目标的依赖。
