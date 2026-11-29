@@ -22,6 +22,7 @@ internal sealed partial class DanmuFeedScrollController : IDisposable
     private readonly ItemsControl itemsControl;
     private readonly bool followNewMessages;
     private readonly bool startAtTop;
+    private readonly Func<MessageItemViewModel, FeedRowViewModel?>? resolveScrollingRow;
     private readonly HashSet<INotifyPropertyChanged> observedItems = [];
     private readonly HashSet<(Size Extent, Size Viewport, Rect AnchorBounds)> correctedAnchorGeometries = [];
     private INotifyCollectionChanged? items;
@@ -54,13 +55,15 @@ internal sealed partial class DanmuFeedScrollController : IDisposable
 
     /// <summary>连接虚拟化列表及滚动宿主，用户输入始终优先于消息更新。</summary>
     public DanmuFeedScrollController(ScrollViewer scrollViewer, ItemsControl itemsControl, bool followNewMessages = true,
-        bool startAtTop = false, Action? requestOlderPage = null)
+        bool startAtTop = false, Action? requestOlderPage = null,
+        Func<MessageItemViewModel, FeedRowViewModel?>? resolveScrollingRow = null)
     {
         this.scrollViewer = scrollViewer;
         this.itemsControl = itemsControl;
         this.followNewMessages = followNewMessages;
         this.startAtTop = startAtTop;
         this.requestOlderPage = requestOlderPage;
+        this.resolveScrollingRow = resolveScrollingRow;
         scrollViewer.PropertyChanged += OnScrollPropertyChanged;
         scrollViewer.LayoutUpdated += OnLayoutUpdated;
         scrollViewer.AddHandler(InputElement.PointerWheelChangedEvent, OnPointerWheelChanged,
@@ -198,12 +201,12 @@ internal sealed partial class DanmuFeedScrollController : IDisposable
         }
 
         if ((isAnchorCorrectionPending || isReadingAnchorPrepared || viewportUpdateDepth > 0) &&
-            readingItem is MessageItemViewModel retained && itemsControl.Items.Contains(retained))
+            ReadAnchorMessage(ResolveReadingRow()) is { } retained)
         {
             return retained;
         }
 
-        return FindReadingAnchor(realMessagesOnly: true).Item as MessageItemViewModel;
+        return ReadAnchorMessage(FindReadingAnchor(realMessagesOnly: true).Item);
     }
 
     /// <summary>跨异步消息批次固定当前阅读消息与像素位置，支持原文和拼音任务交错。</summary>
@@ -582,7 +585,7 @@ internal sealed partial class DanmuFeedScrollController : IDisposable
         {
             var item = itemsControl.ItemFromContainer(container);
             if (!container.IsEffectivelyVisible || ReferenceEquals(item, excludedItem) ||
-                realMessagesOnly && item is not MessageItemViewModel)
+                realMessagesOnly && ReadAnchorMessage(item) is null)
             {
                 continue;
             }
@@ -596,6 +599,41 @@ internal sealed partial class DanmuFeedScrollController : IDisposable
             nearest = position.Y;
         }
         return (nearestItem, nearest);
+    }
+
+    private static MessageItemViewModel? ReadAnchorMessage(object? row)
+    {
+        return row switch
+        {
+            MessageItemViewModel item => item,
+            FoldedDanmuRowViewModel group => group.Representative,
+            _ => null
+        };
+    }
+
+    private object? ResolveReadingRow()
+    {
+        var row = readingItem;
+        if (row is null || itemsControl.Items.Contains(row))
+        {
+            return row;
+        }
+        if (resolveScrollingRow is not { } resolve)
+        {
+            return null;
+        }
+        return row switch
+        {
+            MessageItemViewModel message => ResolveVisibleRow(message),
+            FoldedDanmuRowViewModel group => group.Members.Select(ResolveVisibleRow).FirstOrDefault(value => value is not null),
+            _ => null
+        };
+
+        FeedRowViewModel? ResolveVisibleRow(MessageItemViewModel message)
+        {
+            var replacement = resolve(message);
+            return replacement is not null && itemsControl.Items.Contains(replacement) ? replacement : null;
+        }
     }
 
     private void QueueAnchorCorrection()
@@ -640,11 +678,17 @@ internal sealed partial class DanmuFeedScrollController : IDisposable
         {
             return;
         }
-        var anchorItem = readingItem;
-        if (anchorItem is null || !itemsControl.Items.Contains(anchorItem))
+        var anchorItem = ResolveReadingRow();
+        if (anchorItem is null)
         {
             CompleteAnchorCorrection();
             return;
+        }
+        if (!ReferenceEquals(anchorItem, readingItem))
+        {
+            readingItem = anchorItem;
+            hasRequestedAnchorRealization = false;
+            correctedAnchorGeometries.Clear();
         }
         if (itemsControl.ContainerFromItem(anchorItem) is not { } anchor)
         {

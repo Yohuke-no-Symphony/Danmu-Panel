@@ -287,6 +287,18 @@ public sealed class SettingsView : UserControl
             SetStatus(Localization.Format("Settings.InvalidMessageRetentionCount", PanelSettings.MAX_MESSAGE_RETENTION_COUNT));
             return false;
         }
+        if (reading.DanmuFoldingWindowSeconds is not { } foldingWindow ||
+            !DanmuFoldingSettingsValidator.IsValidWindow(foldingWindow))
+        {
+            SetStatus(Localization.Get("Settings.InvalidDanmuFoldingWindow"));
+            return false;
+        }
+        if (reading.DanmuFoldingMinimumCount is not { } foldingCount ||
+            !DanmuFoldingSettingsValidator.IsValidCount(foldingCount))
+        {
+            SetStatus(Localization.Get("Settings.InvalidDanmuFoldingCount"));
+            return false;
+        }
         if (translation.CacheCapacity is not { } cacheCapacity || cacheCapacity != decimal.Truncate(cacheCapacity) ||
             cacheCapacity is < 0 or > TranslationSettings.MAX_CACHE_CAPACITY)
         {
@@ -369,6 +381,12 @@ public sealed class SettingsView : UserControl
             CompactSuperChatWrap = reading.CompactSuperChatWrap,
             AutoScrollLongMessages = reading.AutoScrollLongMessages,
             HideEmoticonDanmu = reading.HideEmoticonDanmu,
+            DanmuFolding = new()
+            {
+                Enabled = reading.DanmuFoldingEnabled,
+                WindowSeconds = (int)foldingWindow,
+                MinimumCount = (int)foldingCount
+            },
             DanmuRegexFilter = danmuRegexSettings,
             SpecialAttention = SpecialAttentionEditor.Model.CreateSnapshot(settings.SpecialAttention)
         };

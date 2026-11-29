@@ -13,7 +13,7 @@ public sealed partial class FeedViewModel
         var settings = runtime.Configuration.Settings;
         var display = MessageDisplaySettings.Capture(settings, displaySettings, runtime.DanmuFilter);
         return new(display, display.DanmuFilter.StateVersion, SortOrder, settings.MessageRetentionCount,
-            settings.HideEmoticonDanmu, Volatile.Read(ref projectionOptionsRevision));
+            settings.HideEmoticonDanmu, settings.DanmuFolding, Volatile.Read(ref projectionOptionsRevision));
     }
 
     private bool ProjectionOptionsAreCurrent(FeedProjectionContext context, bool checkDisplay = false)
@@ -24,6 +24,7 @@ public sealed partial class FeedViewModel
             ReferenceEquals(context.Display.DanmuFilter, filter) && context.FilterVersion == filter.StateVersion &&
             context.SortOrder == settings.MessageSorting.GetOrder(kind, ReadFilter) &&
             context.RetentionCount == settings.MessageRetentionCount && context.HideEmoticonDanmu == settings.HideEmoticonDanmu &&
+            (kind != MessageKind.Danmu || context.DanmuFolding == settings.DanmuFolding) &&
             (!checkDisplay || ReferenceEquals(context.Display, MessageDisplaySettings.Capture(settings, context.Display, filter)));
     }
 
@@ -40,34 +41,43 @@ public sealed partial class FeedViewModel
         var currentPinned = PinnedItems.ToArray();
         var currentScrolling = ScrollingItems.ToArray();
         var currentRows = ScrollingRows.ToArray();
+        var previousGroups = foldedRows;
         return Task.Run(() => PlanWindow(window, context, kind, existing, currentPinned, currentScrolling, currentRows,
-            cancellationToken), cancellationToken);
+            previousGroups, cancellationToken), cancellationToken);
     }
 
     private static FeedWindowProjection PlanWindow(MessageFeedWindow window, FeedProjectionContext context, MessageKind kind,
         FeedItemState[] existing, MessageItemViewModel[] currentPinned, MessageItemViewModel[] currentScrolling,
-        FeedRowViewModel[] currentRows, CancellationToken cancellationToken)
+        FeedRowViewModel[] currentRows, IReadOnlyDictionary<string, FoldedDanmuRowViewModel> previousGroups,
+        CancellationToken cancellationToken)
     {
         var existingById = existing.ToDictionary(item => item.Record.Id, StringComparer.Ordinal);
         var display = context.Display;
         var updates = new List<FeedRowUpdate>();
         var candidates = new List<MessageRecord>();
         var pinned = Project(window.Pinned.Entries, reverse: false);
-        var scrolling = Project(window.Scrolling.Entries, reverse: context.SortOrder == MessageSortOrder.NewestFirst);
+        var records = kind == MessageKind.Danmu && context.DanmuFolding.Enabled
+            ? new MessageRecord[window.Scrolling.Entries.Count]
+            : null;
+        var scrolling = Project(window.Scrolling.Entries, reverse: context.SortOrder == MessageSortOrder.NewestFirst, records);
         return new(updates,
             FeedCollectionSynchronizer.Plan<object>(existing.Select(state => state.Item).ToArray(), [.. pinned, .. scrolling], cancellationToken),
             FeedCollectionSynchronizer.Plan(currentPinned, pinned, cancellationToken),
             FeedCollectionSynchronizer.Plan(currentScrolling, scrolling, cancellationToken),
-            FeedCollectionSynchronizer.Plan(currentRows, scrolling, cancellationToken, static row => row is MessageLoadingPlaceholderViewModel),
+            PlanScrollingRows(currentRows, scrolling, records, context.DanmuFolding, previousGroups, cancellationToken),
             candidates);
 
-        object[] Project(IReadOnlyList<MessageFeedEntry> entries, bool reverse)
+        object[] Project(IReadOnlyList<MessageFeedEntry> entries, bool reverse, MessageRecord[]? projectedRecords = null)
         {
             var result = new object[entries.Count];
             for (var index = 0; index < entries.Count; index++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var record = entries[reverse ? entries.Count - index - 1 : index].Record;
+                if (projectedRecords is not null)
+                {
+                    projectedRecords[index] = record;
+                }
                 var pending = record.TranslationFingerprint == display.TranslationFingerprint &&
                     window.PendingTranslationIds.Contains(record.Id);
                 var hasExisting = existingById.TryGetValue(record.Id, out var previous);
@@ -128,7 +138,6 @@ public sealed partial class FeedViewModel
         FeedCollectionSynchronizer.ApplyEdits(Items, plan.Items, ResolveItem);
         FeedCollectionSynchronizer.ApplyEdits(PinnedItems, plan.Pinned, ResolveItem);
         FeedCollectionSynchronizer.ApplyEdits(ScrollingItems, plan.Scrolling, ResolveItem);
-        FeedCollectionSynchronizer.ApplyEdits(ScrollingRows, plan.Rows, token => ResolveItem(token));
         if (plan.Items.Count > 0)
         {
             activeItems.Clear();
@@ -138,6 +147,7 @@ public sealed partial class FeedViewModel
             }
             presentationQueue.RemoveInactive(ContainsActiveItem);
         }
+        ApplyScrollingRows(plan.Rows, ResolveItem);
 
         var roomToken = lifetime.Token;
         foreach (var item in added.Values)

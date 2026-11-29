@@ -7,8 +7,8 @@ internal sealed record FeedWindowProjection(
     IReadOnlyList<FeedCollectionEdit<object>> Items,
     IReadOnlyList<FeedCollectionEdit<object>> Pinned,
     IReadOnlyList<FeedCollectionEdit<object>> Scrolling,
-    IReadOnlyList<FeedCollectionEdit<object>> Rows,
+    FeedScrollingRowsProjection Rows,
     IReadOnlyList<MessageRecord> TranslationCandidates)
 {
-    internal bool HasChanges => Updates.Count + Items.Count + Pinned.Count + Scrolling.Count + Rows.Count > 0;
+    internal bool HasChanges => Updates.Count + Items.Count + Pinned.Count + Scrolling.Count > 0 || Rows.HasChanges;
 }

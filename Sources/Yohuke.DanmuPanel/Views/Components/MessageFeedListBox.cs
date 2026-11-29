@@ -13,7 +13,8 @@ using Yohuke.DanmuPanel.ViewModels;
 
 namespace Yohuke.DanmuPanel.Views.Components;
 
-internal sealed class MessageFeedListBox(Func<MessageFeedRow> createRow, MessageKind kind = MessageKind.Danmu) : ListBox
+internal sealed class MessageFeedListBox(Func<MessageFeedRow> createRow, MessageKind kind = MessageKind.Danmu,
+    Func<FoldedDanmuRow>? createFoldedRow = null) : ListBox
 {
     private readonly HashSet<MessageFeedListBoxItem> slots = [];
     private HashSet<MessageItemViewModel> visibleMessages = [];
@@ -38,9 +39,12 @@ internal sealed class MessageFeedListBox(Func<MessageFeedRow> createRow, Message
     /// <inheritdoc />
     protected override bool NeedsContainerOverride(object? item, int index, out object? recycleKey)
     {
-        recycleKey = item is MessageLoadingPlaceholderViewModel
-            ? typeof(MessageLoadingListBoxItem)
-            : typeof(MessageFeedListBoxItem);
+        recycleKey = item switch
+        {
+            MessageLoadingPlaceholderViewModel => typeof(MessageLoadingListBoxItem),
+            FoldedDanmuRowViewModel => typeof(FoldedDanmuListBoxItem),
+            _ => typeof(MessageFeedListBoxItem)
+        };
         return true;
     }
 
@@ -50,6 +54,14 @@ internal sealed class MessageFeedListBox(Func<MessageFeedRow> createRow, Message
         if (item is MessageLoadingPlaceholderViewModel)
         {
             return new MessageLoadingListBoxItem(kind);
+        }
+        if (item is FoldedDanmuRowViewModel)
+        {
+            var foldedRow = createFoldedRow?.Invoke() ?? throw new InvalidOperationException("The feed does not host folded rows.");
+            foldedRow.RepresentativeChanged += QueueVisibilityUpdate;
+            var foldedContainer = new FoldedDanmuListBoxItem(foldedRow);
+            foldedContainer.PropertyChanged += OnVisibilityContainerChanged;
+            return foldedContainer;
         }
         var row = createRow();
         row.DataContext = null;
@@ -73,6 +85,12 @@ internal sealed class MessageFeedListBox(Func<MessageFeedRow> createRow, Message
         {
             placeholderContainer.Content = placeholderContainer.Skeleton;
         }
+        else if (container is FoldedDanmuListBoxItem foldedContainer)
+        {
+            foldedContainer.Row.UpdateAlternatingBackground(index);
+            foldedContainer.Content = foldedContainer.Row;
+            QueueVisibilityUpdate();
+        }
     }
 
     /// <inheritdoc/>
@@ -94,6 +112,10 @@ internal sealed class MessageFeedListBox(Func<MessageFeedRow> createRow, Message
         if (container is MessageFeedListBoxItem messageContainer)
         {
             messageContainer.Row.UpdateAlternatingBackground(newIndex);
+        }
+        else if (container is FoldedDanmuListBoxItem foldedContainer)
+        {
+            foldedContainer.Row.UpdateAlternatingBackground(newIndex);
         }
     }
 
@@ -259,8 +281,13 @@ internal sealed class MessageFeedListBox(Func<MessageFeedRow> createRow, Message
             var viewport = new Rect(presenter.Bounds.Size);
             foreach (var container in GetRealizedContainers())
             {
-                if (container is MessageFeedListBoxItem { IsEffectivelyVisible: true, DataContext: MessageItemViewModel message } &&
-                    container.Bounds.Width > 0 && container.Bounds.Height > 0 &&
+                var message = container switch
+                {
+                    MessageFeedListBoxItem { DataContext: MessageItemViewModel item } => item,
+                    FoldedDanmuListBoxItem { DataContext: FoldedDanmuRowViewModel group } => group.Representative,
+                    _ => null
+                };
+                if (message is not null && container.IsEffectivelyVisible && container.Bounds.Width > 0 && container.Bounds.Height > 0 &&
                     container.TranslatePoint(default, presenter) is { } origin &&
                     viewport.Intersects(new Rect(origin, container.Bounds.Size)))
                 {

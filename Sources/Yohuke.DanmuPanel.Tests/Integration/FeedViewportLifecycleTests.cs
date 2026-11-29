@@ -25,7 +25,9 @@ public sealed class FeedViewportLifecycleTests
     {
         using var directory = new MessageStoreTestDirectory();
         var pinyin = new BlockingPinyinService();
-        await using var runtime = new PanelRuntime(new(directory.Path), Configuration(), pinyin);
+        var configuration = Configuration();
+        configuration.Settings.DanmuFolding = new() { Enabled = false };
+        await using var runtime = new PanelRuntime(new(directory.Path), configuration, pinyin);
         await runtime.TestMessages.AddAsync(Room(), new() { UserName = "viewer", Content = "你好历史", Count = 120 });
         var errors = new List<Exception>();
         var view = new MessageFeedView(runtime, MessageKind.Danmu, errors.Add);

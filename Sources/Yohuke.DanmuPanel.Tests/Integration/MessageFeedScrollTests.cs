@@ -31,6 +31,7 @@ public sealed class MessageFeedScrollTests
         using var directory = new MessageStoreTestDirectory();
         var configuration = new PanelConfiguration();
         configuration.Settings.Translation.Enabled = false;
+        configuration.Settings.DanmuFolding = new() { Enabled = false };
         await using var runtime = new PanelRuntime(new ConfigurationService(directory.Path), configuration);
         var time = DateTimeOffset.FromUnixTimeSeconds(1800000000);
         for (var index = 0; index < 140; index++)

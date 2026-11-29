@@ -1,0 +1,27 @@
+<Button xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Yohuke.DanmuPanel.ViewModels"
+        xmlns:components="using:Yohuke.DanmuPanel.Views.Components"
+        x:Class="Yohuke.DanmuPanel.Views.Components.FoldedDanmuRow" x:DataType="vm:FoldedDanmuRowViewModel"
+        Classes="danmuFeedButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+        <StackPanel VerticalAlignment="Center">
+            <components:EmoticonTextBlock x:Name="FoldedOriginal" Classes="danmuFeedContent originalText"
+                IsVisible="{Binding Representative.ShowOriginal}" ContentText="{Binding Representative.Detail}"
+                Emoticons="{Binding Representative.Emoticons}" TextTrimming="CharacterEllipsis" />
+            <components:MessageTranslationTextBlock Classes="danmuFeedContent translatedText"
+                IsVisible="{Binding Representative.HasTranslation}" ContentText="{Binding Representative.Translation}"
+                TextTrimming="CharacterEllipsis" />
+            <components:ShimmerTextBlock Classes="translationPending" IsVisible="{Binding Representative.IsTranslating}"
+                Text="{Loc Key=Panel.Translating}" MatchTranslationLineHeight="True" />
+        </StackPanel>
+        <TextBlock Grid.Column="1" Text="★" IsVisible="{Binding HasSpecialAttention}"
+                   FontSize="{DynamicResource MessageFontSizeMetadata}"
+                   Foreground="{DynamicResource SpecialAttentionContentBrush}" VerticalAlignment="Center"
+                   AutomationProperties.Name="{Loc Key=Panel.FoldedDanmuSpecialAttention}"
+                   ToolTip.Tip="{Loc Key=Panel.FoldedDanmuSpecialAttention}" />
+        <TextBlock Grid.Column="2" Text="{Binding Count, StringFormat='×{0}'}" FontWeight="SemiBold"
+                   FontSize="{DynamicResource MessageFontSizeMetadata}"
+                   Foreground="{DynamicResource AppMutedTextBrush}" VerticalAlignment="Center" />
+    </Grid>
+</Button>

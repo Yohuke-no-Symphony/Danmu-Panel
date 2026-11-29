@@ -204,6 +204,7 @@ public sealed class SettingsShareServiceTests
     [InlineData("reading")]
     [InlineData("messageColumns")]
     [InlineData("messageRetention")]
+    [InlineData("danmuFolding")]
     [InlineData("danmuRegexFilter")]
     [InlineData("translation")]
     public void ApplyToRejectsInvalidSourceBeforeChangingTarget(string invalidSection)
@@ -225,6 +226,9 @@ public sealed class SettingsShareServiceTests
                 break;
             case "messageRetention":
                 source.MessageRetentionCount = 0;
+                break;
+            case "danmuFolding":
+                source.DanmuFolding = new() { MinimumCount = 1 };
                 break;
             case "danmuRegexFilter":
                 source.DanmuRegexFilter.Rules = [new() { Pattern = "[" }];
@@ -297,11 +301,12 @@ public sealed class SettingsShareServiceTests
 
     /// <summary>较少字段的有效文件使用当前默认值，并忽略非身份类的扩展字段。</summary>
     [Theory]
-    [InlineData("{}")]
-    [InlineData("{\"FutureOption\":true,\"DefaultAccountId\":\"foreign-account\",\"SelectedWorkspaceId\":\"foreign-workspace\"}")]
-    public async Task OmittedSettingsKeepDefaultsAndLocalBindingsAreIgnored(string settingsJson)
+    [InlineData("{}", 1)]
+    [InlineData("{}", 2)]
+    [InlineData("{\"FutureOption\":true,\"DefaultAccountId\":\"foreign-account\",\"SelectedWorkspaceId\":\"foreign-workspace\"}", 1)]
+    public async Task OmittedSettingsKeepDefaultsAndLocalBindingsAreIgnored(string settingsJson, int version)
     {
-        await using var stream = OpenPackage(settingsJson);
+        await using var stream = OpenPackage(settingsJson, version);
 
         var imported = await new SettingsShareService().ImportAsync(stream);
 
@@ -386,6 +391,11 @@ public sealed class SettingsShareServiceTests
     [InlineData("\"MessageRetentionCount\":1.5")]
     [InlineData("\"MessageRetentionCount\":null")]
     [InlineData("\"MessageRetentionCount\":\"300\"")]
+    [InlineData("\"DanmuFolding\":null")]
+    [InlineData("\"DanmuFolding\":{\"WindowSeconds\":0}")]
+    [InlineData("\"DanmuFolding\":{\"WindowSeconds\":1.5}")]
+    [InlineData("\"DanmuFolding\":{\"MinimumCount\":1}")]
+    [InlineData("\"DanmuFolding\":{\"MinimumCount\":2147483648}")]
     [InlineData("\"ShowDanmuPinyin\":\"true\"")]
     public async Task InvalidSettingsAreRejected(string property)
     {
@@ -514,6 +524,7 @@ public sealed class SettingsShareServiceTests
             CompactSuperChatWrap = false,
             AutoScrollLongMessages = false,
             HideEmoticonDanmu = true,
+            DanmuFolding = new() { Enabled = false, WindowSeconds = 12, MinimumCount = 8 },
             DanmuRegexFilter = new()
             {
                 Rules =
@@ -540,9 +551,9 @@ public sealed class SettingsShareServiceTests
         }
     }
 
-    private static MemoryStream OpenPackage(string settingsJson)
+    private static MemoryStream OpenPackage(string settingsJson, int version = 1)
     {
-        var json = $$"""{"Format":"Yohuke.DanmuPanel.Settings","Version":1,"Settings":{{settingsJson}}}""";
+        var json = $$"""{"Format":"Yohuke.DanmuPanel.Settings","Version":{{version}},"Settings":{{settingsJson}}}""";
         return new(Encoding.UTF8.GetBytes(json));
     }
 }

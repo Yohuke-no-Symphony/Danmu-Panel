@@ -281,6 +281,12 @@ public sealed partial class FeedViewModel
             if (added.Length > 0)
             {
                 var removed = Math.Max(0, ScrollingItems.Count + added.Length - retentionCount);
+                var rows = await PlanLiveScrollingRowsAsync(added, removed, context.DanmuFolding, cancellationToken);
+                if (!WindowIsCurrent(version, cancellationToken) || !ProjectionOptionsAreCurrent(context, checkDisplay: true) ||
+                    !CanAppendLiveDanmu(added.Length))
+                {
+                    return false;
+                }
                 if (WouldRemoveReadingAnchor(removed))
                 {
                     keepHistoryWindow = true;
@@ -289,7 +295,7 @@ public sealed partial class FeedViewModel
                 }
                 else
                 {
-                    AppendLiveDanmu(added, removed, cancellationToken);
+                    AppendLiveDanmu(added, removed, rows, cancellationToken);
                 }
             }
             SchedulePresentation(version, cancellationToken, projectedUpdates.Select(update => update.ExistingItem!).Concat(added));
@@ -342,7 +348,7 @@ public sealed partial class FeedViewModel
     {
         var settings = runtime.Configuration.Settings;
         return kind == MessageKind.Danmu && hasLoadedRoom && !HasNewerHistory &&
-            !keepHistoryWindow && !IsLoadingHistory && ScrollingRows.Count == ScrollingItems.Count &&
+            !keepHistoryWindow && !IsLoadingHistory &&
             Items.Count == PinnedItems.Count + ScrollingItems.Count && retentionCount == settings.MessageRetentionCount &&
             incomingCount <= retentionCount;
     }
@@ -370,11 +376,11 @@ public sealed partial class FeedViewModel
         }
     }
 
-    private void AppendLiveDanmu(IReadOnlyList<MessageItemViewModel> added, int removed, CancellationToken cancellationToken)
+    private void AppendLiveDanmu(IReadOnlyList<MessageItemViewModel> added, int removed,
+        FeedScrollingRowsProjection? rowPlan, CancellationToken cancellationToken)
     {
         var all = (FeedCollection<MessageItemViewModel>)Items;
         var scrolling = (FeedCollection<MessageItemViewModel>)ScrollingItems;
-        var rows = (FeedCollection<FeedRowViewModel>)ScrollingRows;
         for (var index = 0; index < removed; index++)
         {
             activeItems.Remove(scrolling[index].Record.Id);
@@ -387,10 +393,18 @@ public sealed partial class FeedViewModel
         }
         all.RemoveRange(PinnedItems.Count, removed);
         scrolling.RemoveRange(0, removed);
-        rows.RemoveRange(0, removed);
         all.InsertRange(all.Count, added);
         scrolling.InsertRange(scrolling.Count, added);
-        rows.InsertRange(rows.Count, added);
+        if (rowPlan is null)
+        {
+            var rows = (FeedCollection<FeedRowViewModel>)ScrollingRows;
+            rows.RemoveRange(0, removed);
+            rows.InsertRange(rows.Count, added);
+        }
+        else
+        {
+            ApplyScrollingRows(rowPlan, static token => (MessageItemViewModel)token);
+        }
         retainedHistory = null;
         if (removed > 0 && scrollingPage is { HasOlder: false } page)
         {

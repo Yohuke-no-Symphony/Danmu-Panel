@@ -66,6 +66,7 @@ public sealed class SettingsShareService
         target.CompactSuperChatWrap = settings.CompactSuperChatWrap;
         target.AutoScrollLongMessages = settings.AutoScrollLongMessages;
         target.HideEmoticonDanmu = settings.HideEmoticonDanmu;
+        target.DanmuFolding = settings.DanmuFolding;
         target.DanmuRegexFilter = settings.DanmuRegexFilter;
         target.SpecialAttention = settings.SpecialAttention;
     }
@@ -131,6 +132,7 @@ public sealed class SettingsShareService
         }
         ColorSchemeService.Validate(settings.ColorScheme);
         MessageBorderSettingsValidator.Validate(settings.MessageBorders);
+        DanmuFoldingSettingsValidator.Validate(settings.DanmuFolding);
         DanmuRegexFilter.Validate(settings.DanmuRegexFilter);
         SpecialAttentionSettingsValidator.Validate(settings.SpecialAttention);
         MessageColumnSettingsValidator.Validate(settings.MessageColumns);

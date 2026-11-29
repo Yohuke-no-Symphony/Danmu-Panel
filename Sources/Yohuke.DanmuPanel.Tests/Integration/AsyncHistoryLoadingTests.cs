@@ -196,11 +196,11 @@ public sealed class AsyncHistoryLoadingTests
         await runtime.TestMessages.AddAsync(Room(), new() { UserName = "viewer", Content = "已加载的历史", Count = 3 });
         using var model = new FeedViewModel(runtime, MessageKind.Danmu);
         await model.SelectRoomAsync(Room());
-        var retained = model.ScrollingItems.ToArray();
+        var retained = model.ScrollingRows.ToArray();
 
         await model.LoadMoreAsync();
 
-        Assert.Equal(retained, model.ScrollingRows.OfType<MessageItemViewModel>());
+        Assert.Equal(retained, model.ScrollingRows);
         Assert.DoesNotContain(model.ScrollingRows, row => row is MessageLoadingPlaceholderViewModel);
         using var external = new SqliteConnection(new SqliteConnectionStringBuilder
         {
@@ -213,7 +213,7 @@ public sealed class AsyncHistoryLoadingTests
 
         await Assert.ThrowsAsync<SqliteException>(() => model.LoadMoreAsync());
 
-        Assert.Equal(retained, model.ScrollingRows.OfType<MessageItemViewModel>());
+        Assert.Equal(retained, model.ScrollingRows);
         Assert.DoesNotContain(model.ScrollingRows, row => row is MessageLoadingPlaceholderViewModel);
         Assert.False(model.IsLoadingHistory);
     }

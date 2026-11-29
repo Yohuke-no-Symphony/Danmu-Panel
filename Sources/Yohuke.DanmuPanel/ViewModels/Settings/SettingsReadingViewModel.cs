@@ -14,6 +14,9 @@ public sealed partial class SettingsReadingViewModel : ObservableObject
     [ObservableProperty] private bool showUserAvatars;
     [ObservableProperty] private bool showFanMedals;
     [ObservableProperty] private bool hideEmoticonDanmu;
+    [ObservableProperty] private bool danmuFoldingEnabled;
+    [ObservableProperty] private decimal? danmuFoldingWindowSeconds;
+    [ObservableProperty] private decimal? danmuFoldingMinimumCount;
     [ObservableProperty] private bool compactDisplay;
     [ObservableProperty] private bool compactDanmuWrap;
     [ObservableProperty] private bool compactSuperChatWrap;
@@ -57,6 +60,9 @@ public sealed partial class SettingsReadingViewModel : ObservableObject
         showUserAvatars = settings.ShowUserAvatars;
         showFanMedals = settings.ShowFanMedals;
         hideEmoticonDanmu = settings.HideEmoticonDanmu;
+        danmuFoldingEnabled = settings.DanmuFolding.Enabled;
+        danmuFoldingWindowSeconds = settings.DanmuFolding.WindowSeconds;
+        danmuFoldingMinimumCount = settings.DanmuFolding.MinimumCount;
         compactDisplay = settings.CompactDanmuDisplay;
         compactDanmuWrap = settings.CompactDanmuWrap;
         compactSuperChatWrap = settings.CompactSuperChatWrap;

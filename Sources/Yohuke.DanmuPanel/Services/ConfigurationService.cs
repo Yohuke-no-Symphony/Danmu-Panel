@@ -39,6 +39,7 @@ public sealed class ConfigurationService
     {
         ColorSchemeService.Validate(configuration.Settings.ColorScheme);
         MessageBorderSettingsValidator.Validate(configuration.Settings.MessageBorders);
+        DanmuFoldingSettingsValidator.Validate(configuration.Settings.DanmuFolding);
         DanmuRegexFilter.Validate(configuration.Settings.DanmuRegexFilter);
         SpecialAttentionSettingsValidator.Validate(configuration.Settings.SpecialAttention);
         MessageColumnSettingsValidator.Validate(configuration.Settings.MessageColumns);
@@ -107,6 +108,7 @@ public sealed class ConfigurationService
             {
                 ColorSchemeService.Validate(settings.ColorScheme);
                 MessageBorderSettingsValidator.Validate(settings.MessageBorders);
+                DanmuFoldingSettingsValidator.Validate(settings.DanmuFolding);
                 DanmuRegexFilter.Validate(settings.DanmuRegexFilter);
                 SpecialAttentionSettingsValidator.Validate(settings.SpecialAttention);
                 MessageColumnSettingsValidator.Validate(settings.MessageColumns);

@@ -74,7 +74,9 @@ public sealed partial class MessageFeedView : UserControl, IWorkbenchHeaderActio
         pinnedList = CreateList(Model.PinnedItems, kind, "PinnedMessages");
         if (kind == MessageKind.Danmu)
         {
-            Model.IsVisibleForPresentation = item => list.IsMessageVisible(item) || pinnedList.IsMessageVisible(item);
+            Model.IsVisibleForPresentation = item => list.IsMessageVisible(item) || pinnedList.IsMessageVisible(item) ||
+                FoldedDetailsPopup?.List.IsMessageVisible(item) == true;
+            Model.ScrollingRows.CollectionChanged += OnScrollingRowsChanged;
         }
         pinnedList.MaxHeight = 0;
         list.TemplateApplied += (_, _) => AttachScroll(list, kind);
@@ -122,6 +124,7 @@ public sealed partial class MessageFeedView : UserControl, IWorkbenchHeaderActio
                 isScrollToTopPending = false;
                 CancelColumnResizes();
                 CopyPopup?.Hide();
+                FoldedDetailsPopup?.Hide();
             }
             else if (args.PropertyName == nameof(FeedViewModel.HasScrollingItems))
             {
@@ -178,6 +181,7 @@ public sealed partial class MessageFeedView : UserControl, IWorkbenchHeaderActio
     /// <inheritdoc />
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
+        FoldedDetailsPopup?.Hide();
         CancelPing();
         CancelColumnResizes();
         ScheduleColumnWidthSave();
@@ -370,11 +374,13 @@ public sealed partial class MessageFeedView : UserControl, IWorkbenchHeaderActio
     private void OnViewportUpdateStarted()
     {
         scroll?.BeginViewportUpdate();
+        FoldedDetailsPopup?.BeginViewportUpdate();
     }
 
     private void OnViewportUpdateCompleted()
     {
         scroll?.EndViewportUpdate();
+        FoldedDetailsPopup?.EndViewportUpdate();
     }
 
     private void OnOlderPageRequested()
@@ -406,9 +412,11 @@ public sealed partial class MessageFeedView : UserControl, IWorkbenchHeaderActio
         }
     }
 
-    private MessageFeedListBox CreateList(IEnumerable<FeedRowViewModel> items, MessageKind kind, string name)
+    private MessageFeedListBox CreateList(IEnumerable<FeedRowViewModel> items, MessageKind kind, string name,
+        bool isFoldedDetails = false)
     {
-        var result = new MessageFeedListBox(() => CreateRow(kind), kind)
+        var result = new MessageFeedListBox(() => CreateRow(kind), kind,
+            kind == MessageKind.Danmu && !isFoldedDetails ? CreateFoldedRow : null)
         {
             Name = name,
             ItemsSource = items,
@@ -420,7 +428,10 @@ public sealed partial class MessageFeedView : UserControl, IWorkbenchHeaderActio
             result.MessageBecameVisible += Model.PrioritizePresentation;
             result.MessageBecameHidden += Model.DeprioritizePresentation;
         }
-        result.ContextMenu = (LocalizedContextMenu)GetTemplate(kind == MessageKind.Danmu ? "DanmuPanelMenu" : "CardPanelMenu").Build(Header)!;
+        if (!isFoldedDetails)
+        {
+            result.ContextMenu = (LocalizedContextMenu)GetTemplate(kind == MessageKind.Danmu ? "DanmuPanelMenu" : "CardPanelMenu").Build(Header)!;
+        }
         return result;
     }
 
@@ -431,7 +442,8 @@ public sealed partial class MessageFeedView : UserControl, IWorkbenchHeaderActio
         {
             var isDanmu = kind == MessageKind.Danmu;
             scroll = new(viewer, list, followNewMessages: isDanmu, startAtTop: !isDanmu,
-                requestOlderPage: isDanmu ? OnOlderPageRequested : null);
+                requestOlderPage: isDanmu ? OnOlderPageRequested : null,
+                resolveScrollingRow: isDanmu ? Model.ResolveScrollingRow : null);
             if (isDanmu)
             {
                 Model.ReadVisibleAnchor = scroll.GetVisibleReadingAnchor;
@@ -474,17 +486,18 @@ public sealed partial class MessageFeedView : UserControl, IWorkbenchHeaderActio
 
     internal void ShowCopyPopup(MessageFeedRow row)
     {
-        if (row.DataContext is not MessageItemViewModel { IsEventSummary: false } item)
+        Control owner = this.IsVisualAncestorOf(row) ? this : row;
+        if (row.DataContext is not MessageItemViewModel { IsEventSummary: false } item ||
+            row.TranslatePoint(default, owner) is not { } origin || TopLevel.GetTopLevel(owner) is null)
         {
             return;
         }
-        var anchorBounds = new Rect(row.TranslatePoint(default, this)!.Value, row.Bounds.Size);
         row.ContextMenu?.Close();
         CopyPopup?.Hide();
         var popup = new MessageCopyPopup(item.Record.Content, item.HasTranslation ? item.Translation : "", reportError);
         CopyPopup = popup;
         popup.Closed += (_, _) => CopyPopup = null;
-        popup.Show(this, anchorBounds);
+        popup.Show(owner, new(origin, row.Bounds.Size));
     }
 
     private IDataTemplate GetTemplate(string key)
@@ -597,9 +610,9 @@ public sealed partial class MessageFeedView : UserControl, IWorkbenchHeaderActio
         else
         {
             isScrollToTopPending = true;
-            if (Model.ScrollingItems.Count > 0)
+            if (Model.ScrollingRows.Count > 0)
             {
-                list.ScrollIntoView(Model.ScrollingItems[0]);
+                list.ScrollIntoView(Model.ScrollingRows[0]);
             }
         }
         Model.IsReadingHistory = true;
@@ -625,9 +638,9 @@ public sealed partial class MessageFeedView : UserControl, IWorkbenchHeaderActio
         else
         {
             Model.IsReadingHistory = false;
-            if (Model.ScrollingItems.Count > 0)
+            if (Model.ScrollingRows.Count > 0)
             {
-                list.ScrollIntoView(Model.ScrollingItems[^1]);
+                list.ScrollIntoView(Model.ScrollingRows[^1]);
             }
         }
         if (Model.PinnedItems.Count > 0)

@@ -43,6 +43,26 @@
                               Content="{Loc Key=Settings.HideEmoticonDanmu}"
                               IsChecked="{Binding HideEmoticonDanmu, Mode=TwoWay}"
                               ToolTip.Tip="{Loc Key=Settings.HideEmoticonDanmuHelp}" />
+                    <CheckBox x:Name="DanmuFoldingCheckBox"
+                              Content="{Loc Key=Settings.DanmuFolding}"
+                              IsChecked="{Binding DanmuFoldingEnabled, Mode=TwoWay}"
+                              ToolTip.Tip="{Loc Key=Settings.DanmuFoldingHelp}" />
+                    <StackPanel Margin="24,0,0,0" Spacing="8">
+                        <settings:SettingsRow Label="{Loc Key=Settings.DanmuFoldingWindowSeconds}">
+                            <NumericUpDown x:Name="DanmuFoldingWindowInput"
+                                           AutomationProperties.Name="{Loc Key=Settings.DanmuFoldingWindowSeconds}"
+                                           Value="{Binding DanmuFoldingWindowSeconds, Mode=TwoWay}"
+                                           Minimum="1" Maximum="2147483647" Increment="1"
+                                           FormatString="0" ParsingNumberStyle="Integer" />
+                        </settings:SettingsRow>
+                        <settings:SettingsRow Label="{Loc Key=Settings.DanmuFoldingMinimumCount}">
+                            <NumericUpDown x:Name="DanmuFoldingCountInput"
+                                           AutomationProperties.Name="{Loc Key=Settings.DanmuFoldingMinimumCount}"
+                                           Value="{Binding DanmuFoldingMinimumCount, Mode=TwoWay}"
+                                           Minimum="2" Maximum="2147483647" Increment="1"
+                                           FormatString="0" ParsingNumberStyle="Integer" />
+                        </settings:SettingsRow>
+                    </StackPanel>
                     <CheckBox x:Name="CompactDanmuDisplayCheckBox"
                               Content="{Loc Key=Settings.CompactDisplay}"
                               IsChecked="{Binding CompactDisplay, Mode=TwoWay}" />

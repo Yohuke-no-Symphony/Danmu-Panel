@@ -26,7 +26,8 @@ public sealed class MessageFeedLoadTests(ITestOutputHelper output)
     public async Task PinAndUnpinCompleteDuringContinuousMessageBursts()
     {
         using var directory = new MessageStoreTestDirectory();
-        await using var runtime = new PanelRuntime(new ConfigurationService(directory.Path), new());
+        var configuration = new PanelConfiguration { Settings = new() { DanmuFolding = new() { Enabled = false } } };
+        await using var runtime = new PanelRuntime(new ConfigurationService(directory.Path), configuration);
         var room = new RoomTabState { Id = "tab", RoomId = "123" };
         await runtime.TestMessages.AddAsync(room, new()
         {

@@ -400,7 +400,10 @@ public sealed class MessageCopyInteractionTests
     public async Task IncomingMessagesAndRecyclingKeepCopySnapshotAndSelection(MessageKind kind)
     {
         using var directory = new MessageStoreTestDirectory();
-        await using var runtime = new PanelRuntime(new ConfigurationService(directory.Path), new());
+        await using var runtime = new PanelRuntime(new ConfigurationService(directory.Path), new()
+        {
+            Settings = new() { DanmuFolding = new() { Enabled = false } }
+        });
         var room = new RoomTabState { Id = "tab", RoomId = "123" };
         await runtime.TestMessages.AddAsync(room, new()
         {

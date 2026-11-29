@@ -73,6 +73,9 @@ public sealed class PanelSettings
     /// <summary>隐藏仅包含表情的普通弹幕，默认关闭。</summary>
     public bool HideEmoticonDanmu { get; set; }
 
+    /// <summary>普通弹幕的重复内容折叠策略，旧配置默认启用。</summary>
+    public DanmuFoldingSettings DanmuFolding { get; set; } = new();
+
     public DanmuRegexFilterSettings DanmuRegexFilter { get; set; } = new();
 
     /// <summary>跨直播间共用的特别关注用户，旧配置默认使用空名单。</summary>

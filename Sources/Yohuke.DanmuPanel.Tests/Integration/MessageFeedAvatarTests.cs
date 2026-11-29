@@ -177,7 +177,8 @@ public sealed class MessageFeedAvatarTests
         var settings = new PanelSettings
         {
             CompactDanmuDisplay = compact, CompactDanmuWrap = true, AutoScrollLongMessages = false,
-            ShowDanmuPinyin = true, ShowUserPinyin = true
+            ShowDanmuPinyin = true, ShowUserPinyin = true,
+            DanmuFolding = new() { Enabled = false }
         };
         var room = new RoomTabState { Id = "tab", RoomId = "123" };
         await using var runtime = new PanelRuntime(new(directory.Path), new PanelConfiguration { Settings = settings });

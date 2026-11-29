@@ -29,6 +29,10 @@ public sealed partial class FeedViewModel
             {
                 item.UpdateSpecialAttention(followed.Contains(item.UserUid));
             }
+            foreach (var group in ScrollingRows.OfType<FoldedDanmuRowViewModel>())
+            {
+                group.RefreshSpecialAttention();
+            }
         }
         finally
         {

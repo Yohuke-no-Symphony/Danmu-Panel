@@ -158,6 +158,8 @@ public sealed partial class FeedViewModel : ObservableObject, IDisposable
         lifetime.Cancel();
         lifetime.Dispose();
         lifetime = new();
+        activeItems.Clear();
+        ClearFolding();
         Items.Clear();
         PinnedItems.Clear();
         ScrollingItems.Clear();

@@ -24,6 +24,7 @@ public sealed class PinReorderTests(ITestOutputHelper output)
         var configuration = new PanelConfiguration();
         configuration.Settings.MessageRetentionCount = 800;
         configuration.Settings.Translation.Enabled = false;
+        configuration.Settings.DanmuFolding = new() { Enabled = false };
         await using var runtime = new PanelRuntime(new(directory.Path), configuration);
         var room = new RoomTabState { Id = "tab", RoomId = "123" };
         for (var batch = 0; batch < 2; batch++)

@@ -205,7 +205,12 @@ public sealed class PinnedFeedColumnAlignmentTests
     {
         return new(new(directory.Path), new()
         {
-            Settings = new() { CompactDanmuDisplay = compact, AutoScrollLongMessages = false }
+            Settings = new()
+            {
+                CompactDanmuDisplay = compact,
+                AutoScrollLongMessages = false,
+                DanmuFolding = new() { Enabled = false }
+            }
         });
     }
 
