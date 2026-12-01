@@ -89,6 +89,58 @@ public sealed class RoomReceptionSessionTests
         Assert.Single(await store.LoadPageAsync("tab", MessageKind.Danmu, 0, 10));
     }
 
+    /// <summary>同笔购买补充实付价格时保留原记录及其阅读状态，并拒绝后到的报价。</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GuardPaymentUpdatesExistingPurchaseWithoutChangingReadState(bool markRead)
+    {
+        using var directory = new MessageStoreTestDirectory();
+        await using var store = new SqliteMessageStore(directory.DatabasePath);
+        var socket = new ReceptionTestSocket();
+        var quoteCommitted = new TaskCompletionSource<MessageRecord>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var paymentCommitted = new TaskCompletionSource<MessageRecord>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        MessageRecord quote;
+        await using (var session = CreateSession(store, socket))
+        {
+            session.Committed += record =>
+            {
+                if (record.IsGuardPricePaid)
+                {
+                    paymentCommitted.TrySetResult(record);
+                }
+                else
+                {
+                    quoteCommitted.TrySetResult(record);
+                }
+            };
+            await session.StartAsync();
+            socket.Emit(GuardPurchase("quote", "GUARD_BUY", 198m));
+            quote = await quoteCommitted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            if (markRead)
+            {
+                await store.MarkReadAsync(quote.Id, quote.Quantity, quote.TotalPrice);
+            }
+
+            socket.EmitGuardUpdate(GuardPurchase("payment", "USER_TOAST_MSG_V2", 138m));
+            var payment = await paymentCommitted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.Equal(quote.Id, payment.Id);
+            socket.Emit(GuardPurchase("another-quote", "GUARD_BUY", 220m));
+        }
+
+        var stored = Assert.Single(await store.LoadPageAsync("tab", MessageKind.Guard, 0, 10));
+        Assert.Equal(quote.Id, stored.Id);
+        Assert.Equal(quote.Time, stored.Time);
+        Assert.Equal(markRead, stored.IsRead);
+        Assert.Equal(markRead, stored.HasBeenRead);
+        Assert.Equal(markRead ? 198m : 0m, stored.ReadTotalPrice);
+        Assert.Equal(2, stored.Quantity);
+        Assert.Equal(69m, stored.UnitPrice);
+        Assert.Equal(138m, stored.TotalPrice);
+        Assert.True(stored.IsGuardPricePaid);
+    }
+
     private static RoomReceptionSession CreateSession(IMessageStore store, ReceptionTestSocket socket, int capacity = 4096)
     {
         return new(new RoomTabState { Id = "tab", RoomId = "123" }, "", store,
@@ -127,5 +179,14 @@ public sealed class RoomReceptionSessionTests
     private static BilibiliDanmuMessage Message(int sequence)
     {
         return new() { MessageId = "message-" + sequence, RoomId = "123", Uid = 10, UserName = "viewer", Content = "正文" };
+    }
+
+    private static BilibiliGuardPurchaseMessage GuardPurchase(string messageId, string command, decimal price)
+    {
+        return new()
+        {
+            RoomId = "123", Uid = 10, UserName = "viewer", GuardLevel = 3, Quantity = 2,
+            Timestamp = 1800000000, MessageId = messageId, PurchaseIdentity = "purchase", Command = command, TotalPrice = price
+        };
     }
 }

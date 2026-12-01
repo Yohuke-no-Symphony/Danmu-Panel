@@ -54,6 +54,10 @@ public sealed partial class RoomReceptionSession : IAsyncDisposable
         socket.GiftReceived += OnGift;
         socket.SuperChatReceived += OnSuperChat;
         socket.GuardPurchaseReceived += OnGuard;
+        if (socket is IBilibiliGuardPurchaseUpdateSource guardUpdates)
+        {
+            guardUpdates.GuardPurchaseUpdated += OnGuard;
+        }
         socket.RedPocketReceived += OnRedPocket;
         socket.ErrorReceived += OnSocketError;
         socket.Disconnected += OnDisconnected;
@@ -114,6 +118,10 @@ public sealed partial class RoomReceptionSession : IAsyncDisposable
         socket.GiftReceived -= OnGift;
         socket.SuperChatReceived -= OnSuperChat;
         socket.GuardPurchaseReceived -= OnGuard;
+        if (socket is IBilibiliGuardPurchaseUpdateSource guardUpdates)
+        {
+            guardUpdates.GuardPurchaseUpdated -= OnGuard;
+        }
         socket.RedPocketReceived -= OnRedPocket;
         socket.ErrorReceived -= OnSocketError;
         socket.Disconnected -= OnDisconnected;

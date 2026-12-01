@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Yohuke.DanmuPanel.Models.Messages;
 
 /// <summary>可恢复的直播消息及其阅读与翻译状态。</summary>
@@ -62,6 +64,9 @@ public sealed record MessageRecord
     public decimal TotalPrice { get; init; }
     /// <summary>标识协议或测试输入明确提供了事件金额，区分零金额与旧记录或缺失金额。</summary>
     public bool HasKnownPrice { get; init; }
+    /// <summary>大航海金额是否来自实付通知。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool IsGuardPricePaid { get; init; }
     public string ComboId { get; init; } = "";
     public int GuardLevel { get; init; }
     public string BorderColor { get; init; } = "";

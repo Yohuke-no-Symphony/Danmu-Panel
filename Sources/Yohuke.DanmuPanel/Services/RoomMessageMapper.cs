@@ -67,13 +67,16 @@ public static class RoomMessageMapper
         return new()
         {
             RoomTabId = tabId, Generation = generation, RoomId = value.RoomId,
-            Kind = MessageKind.Guard, MessageId = value.Identity, Time = Time(value.Timestamp),
+            Kind = MessageKind.Guard,
+            MessageId = string.IsNullOrEmpty(value.PurchaseIdentity) ? value.Identity : value.PurchaseIdentity,
+            Time = Time(value.Timestamp),
             HasSourceTimestamp = value.Timestamp > 0,
             UserUid = value.Uid, UserName = value.UserName, GuardLevel = value.GuardLevel,
             Quantity = quantity,
             UnitPrice = totalPrice.GetValueOrDefault() / quantity,
             TotalPrice = totalPrice.GetValueOrDefault(),
-            HasKnownPrice = totalPrice.HasValue
+            HasKnownPrice = totalPrice.HasValue,
+            IsGuardPricePaid = totalPrice.HasValue && value.Command is "USER_TOAST_MSG" or "USER_TOAST_MSG_V2"
         };
     }
 

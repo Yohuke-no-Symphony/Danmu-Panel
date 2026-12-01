@@ -355,6 +355,12 @@ public sealed partial class SqliteMessageStore
                 ("$room", message.RoomTabId), ("$kind", (int)message.Kind), ("$source", message.MessageId));
             if (accepted == 0)
             {
+                if (message.Kind == MessageKind.Guard && message.HasKnownPrice &&
+                    UpdateGuardPrice(connection, transaction, message) is { } updated)
+                {
+                    keepChanges = true;
+                    return new(MessageAppendDisposition.Updated, updated);
+                }
                 return new(MessageAppendDisposition.Duplicate);
             }
         }
@@ -397,6 +403,34 @@ public sealed partial class SqliteMessageStore
         }
         keepChanges = true;
         return new(disposition, record);
+    }
+
+    private static MessageRecord? UpdateGuardPrice(SqliteConnection connection, SqliteTransaction transaction,
+        MessageRecord incoming)
+    {
+        using var command = Command(connection, transaction, """
+            SELECT payload FROM message_records
+            WHERE room_tab_id=$room AND kind=$kind AND generation=$generation AND is_test=0
+                AND json_extract(payload,'$.MessageId')=$source
+            LIMIT 1;
+            """, ("$room", incoming.RoomTabId), ("$kind", (int)MessageKind.Guard),
+            ("$generation", incoming.Generation), ("$source", incoming.MessageId));
+        if (command.ExecuteScalar() is not string payload ||
+            JsonSerializer.Deserialize<MessageRecord>(payload) is not { } existing ||
+            existing.HasKnownPrice && (existing.IsGuardPricePaid || !incoming.IsGuardPricePaid))
+        {
+            return null;
+        }
+
+        var updated = existing with
+        {
+            UnitPrice = incoming.TotalPrice / Math.Max(1, existing.Quantity),
+            TotalPrice = incoming.TotalPrice,
+            HasKnownPrice = true,
+            IsGuardPricePaid = incoming.IsGuardPricePaid
+        };
+        WriteMessage(connection, transaction, updated);
+        return updated;
     }
 
     private static MessageAppendResult MergeGift(SqliteConnection connection, SqliteTransaction transaction,
