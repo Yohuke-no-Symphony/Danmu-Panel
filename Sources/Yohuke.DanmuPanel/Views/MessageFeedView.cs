@@ -415,7 +415,7 @@ public sealed partial class MessageFeedView : UserControl, IWorkbenchHeaderActio
     private MessageFeedListBox CreateList(IEnumerable<FeedRowViewModel> items, MessageKind kind, string name,
         bool isFoldedDetails = false)
     {
-        var result = new MessageFeedListBox(() => CreateRow(kind), kind,
+        var result = new MessageFeedListBox(() => CreateRow(kind, isFoldedDetails), kind,
             kind == MessageKind.Danmu && !isFoldedDetails ? CreateFoldedRow : null)
         {
             Name = name,
@@ -464,9 +464,9 @@ public sealed partial class MessageFeedView : UserControl, IWorkbenchHeaderActio
         }
     }
 
-    private MessageFeedRow CreateRow(MessageKind kind)
+    private MessageFeedRow CreateRow(MessageKind kind, bool isFoldedDetail)
     {
-        var row = new MessageFeedRow(kind, runtime.UserAvatars, EmoticonBitmaps);
+        var row = new MessageFeedRow(kind, runtime.UserAvatars, EmoticonBitmaps, isFoldedDetail);
         row.Click += async (_, args) =>
         {
             if (!ReferenceEquals(args.Source, row))

@@ -59,6 +59,7 @@
     "Panel.CopyClose": "Close",
     "Panel.FoldedDanmuDetails": "Repeated danmu details",
     "Panel.FoldedDanmuCount": "{0} identical danmu",
+    "Panel.FoldedDanmuSenderCount": "{0} senders",
     "Panel.FoldedDanmuSpecialAttention": "Includes special attention messages",
     "About.Menu": "About Yohuke Danmu Panel…",
     "About.Title": "About Yohuke Danmu Panel",

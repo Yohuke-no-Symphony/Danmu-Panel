@@ -59,6 +59,7 @@
     "Panel.CopyClose": "关闭",
     "Panel.FoldedDanmuDetails": "重复弹幕详情",
     "Panel.FoldedDanmuCount": "{0} 条相同弹幕",
+    "Panel.FoldedDanmuSenderCount": "{0} 位发送者",
     "Panel.FoldedDanmuSpecialAttention": "含特别关注弹幕",
     "About.Menu": "关于 Yohuke Danmu Panel…",
     "About.Title": "关于 Yohuke Danmu Panel",

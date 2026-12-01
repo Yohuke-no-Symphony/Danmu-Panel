@@ -59,6 +59,7 @@
     "Panel.CopyClose": "閉じる",
     "Panel.FoldedDanmuDetails": "重複した弾幕の詳細",
     "Panel.FoldedDanmuCount": "同じ弾幕が {0} 件",
+    "Panel.FoldedDanmuSenderCount": "送信者 {0} 人",
     "Panel.FoldedDanmuSpecialAttention": "特別フォローの弾幕を含む",
     "About.Menu": "Yohuke Danmu Panel について…",
     "About.Title": "Yohuke Danmu Panel について",

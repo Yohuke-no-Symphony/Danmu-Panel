@@ -965,6 +965,15 @@
         <Setter Property="Height" Value="{DynamicResource MessageUserAvatarCompactSize}" />
     </Style>
 
+    <Style Selector=":is(Control).messageUserAvatar.stackedAvatar">
+        <Setter Property="Margin" Value="0" />
+    </Style>
+
+    <Style Selector=":is(Control).stackedAvatar Ellipse#AvatarCircle">
+        <Setter Property="Stroke" Value="{DynamicResource AppCardBrush}" />
+        <Setter Property="StrokeThickness" Value="1" />
+    </Style>
+
     <Style Selector="TextBlock.danmuFeedUser">
         <Setter Property="Foreground" Value="{DynamicResource MessageUserNameBrush}" />
         <Setter Property="FontSize" Value="{DynamicResource MessageFontSizeBody}" />

@@ -4,6 +4,7 @@ using Ellipse = Avalonia.Controls.Shapes.Ellipse;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Yohuke.DanmuPanel.Tests.Messages;
@@ -16,7 +17,7 @@ namespace Yohuke.DanmuPanel.Tests.Windowing;
 /// <summary>验证圆形头像的异步换绑、开关与可见生命周期。</summary>
 public sealed class UserAvatarViewTests
 {
-    /// <summary>有效图片替换圆形占位，加载前后占用同一尺寸并限制解码大小。</summary>
+    /// <summary>有效图片替换圆形占位，保持布局，限制解码大小，并随主题切换持续可见。</summary>
     [AvaloniaFact]
     public async Task AvatarLoadsIntoCircleWithoutChangingLayout()
     {
@@ -25,7 +26,7 @@ public sealed class UserAvatarViewTests
         var completion = NewCompletion();
         var service = new ControlledUserAvatarService { Resolve = (_, _) => completion.Task };
         var avatar = new UserAvatarView(service) { UserUid = 1, Width = 20, Height = 20 };
-        var window = new Window { Content = avatar, Width = 200, Height = 100 };
+        var window = new Window { Content = avatar, Width = 200, Height = 100, RequestedThemeVariant = ThemeVariant.Light };
         try
         {
             window.Show();
@@ -39,6 +40,11 @@ public sealed class UserAvatarViewTests
             Assert.Equal(size, avatar.Bounds.Size);
             Assert.InRange(avatar.AvatarImage!.PixelSize.Width, 1, 96);
             var circle = Assert.Single(avatar.GetVisualDescendants().OfType<Ellipse>());
+            Assert.Same(avatar.AvatarImage, Assert.IsType<ImageBrush>(circle.Fill).Source);
+
+            window.RequestedThemeVariant = ThemeVariant.Dark;
+            Pump(window);
+
             Assert.Same(avatar.AvatarImage, Assert.IsType<ImageBrush>(circle.Fill).Source);
         }
         finally

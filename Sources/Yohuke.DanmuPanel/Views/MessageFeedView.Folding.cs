@@ -15,7 +15,7 @@ public sealed partial class MessageFeedView
 
     private FoldedDanmuRow CreateFoldedRow()
     {
-        var row = new FoldedDanmuRow(EmoticonBitmaps);
+        var row = new FoldedDanmuRow(runtime.UserAvatars, EmoticonBitmaps);
         row.Click += (_, args) =>
         {
             if (ReferenceEquals(args.Source, row))

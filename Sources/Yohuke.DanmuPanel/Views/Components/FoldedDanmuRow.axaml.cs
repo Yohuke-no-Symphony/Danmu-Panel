@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Markup.Xaml;
 using Avalonia.VisualTree;
 using Yohuke.DanmuPanel.I18n;
+using Yohuke.DanmuPanel.Services;
 using Yohuke.DanmuPanel.ViewModels;
 
 namespace Yohuke.DanmuPanel.Views.Components;
@@ -13,13 +14,16 @@ internal sealed partial class FoldedDanmuRow : Button
 {
     private FoldedDanmuRowViewModel? group;
 
+    public IUserAvatarService AvatarService { get; }
+
     internal event Action? RepresentativeChanged;
 
     /// <inheritdoc />
     protected override Type StyleKeyOverride => typeof(Button);
 
-    internal FoldedDanmuRow(EmoticonBitmapCache bitmapCache)
+    internal FoldedDanmuRow(IUserAvatarService avatarService, EmoticonBitmapCache bitmapCache)
     {
+        AvatarService = avatarService;
         AvaloniaXamlLoader.Load(this);
         this.FindControl<EmoticonTextBlock>("FoldedOriginal")!.BitmapCache = bitmapCache;
     }
@@ -81,7 +85,7 @@ internal sealed partial class FoldedDanmuRow : Button
             RepresentativeChanged?.Invoke();
         }
         if (e.PropertyName is nameof(FoldedDanmuRowViewModel.Representative) or nameof(FoldedDanmuRowViewModel.Count) or
-            nameof(FoldedDanmuRowViewModel.HasSpecialAttention))
+            nameof(FoldedDanmuRowViewModel.SenderCount) or nameof(FoldedDanmuRowViewModel.HasSpecialAttention))
         {
             UpdateDescription();
         }
@@ -101,8 +105,9 @@ internal sealed partial class FoldedDanmuRow : Button
             return;
         }
         var count = Localization.Format("Panel.FoldedDanmuCount", group.Count);
+        var senders = Localization.Format("Panel.FoldedDanmuSenderCount", group.SenderCount);
         var attention = group.HasSpecialAttention ? " · " + Localization.Get("Panel.FoldedDanmuSpecialAttention") : "";
-        AutomationProperties.SetName(this, $"{group.Representative.Record.Content} · {count}{attention}");
-        ToolTip.SetTip(this, $"{Localization.Get("Panel.FoldedDanmuDetails")} · {count}");
+        AutomationProperties.SetName(this, $"{group.Representative.Record.Content} · {senders} · {count}{attention}");
+        ToolTip.SetTip(this, $"{Localization.Get("Panel.FoldedDanmuDetails")} · {senders} · {count}");
     }
 }

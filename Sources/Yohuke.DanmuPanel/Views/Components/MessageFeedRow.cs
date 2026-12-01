@@ -27,6 +27,7 @@ internal sealed class MessageFeedRow : Button
     private readonly MessageKind kind;
     private readonly IUserAvatarService? avatars;
     private readonly EmoticonBitmapCache? bitmapCache;
+    private readonly bool isFoldedDetail;
     private readonly bool canCopy;
     private bool isEventSummary;
     private bool isCopyHoldEligible;
@@ -44,11 +45,13 @@ internal sealed class MessageFeedRow : Button
         PseudoClasses.Set(":alternate", (index & 1) != 0);
     }
 
-    internal MessageFeedRow(MessageKind kind, IUserAvatarService? avatars = null, EmoticonBitmapCache? bitmapCache = null)
+    internal MessageFeedRow(MessageKind kind, IUserAvatarService? avatars = null, EmoticonBitmapCache? bitmapCache = null,
+        bool isFoldedDetail = false)
     {
         this.kind = kind;
         this.avatars = avatars;
         this.bitmapCache = bitmapCache;
+        this.isFoldedDetail = isFoldedDetail;
         this.Bind(IsSpecialAttentionProperty, new Binding(nameof(MessageItemViewModel.IsSpecialAttention)));
         this.Bind(IsPingedProperty, new Binding(nameof(MessageItemViewModel.IsPinged)));
         if (kind == MessageKind.Danmu)
@@ -214,7 +217,7 @@ internal sealed class MessageFeedRow : Button
     {
         isEventSummary = showSummary;
         Content = null;
-        var content = Templates.Build(kind, showSummary);
+        var content = isFoldedDetail ? new MessageIdentitySurface() : Templates.Build(kind, showSummary);
         if (content is MessageEventSummarySurface summary)
         {
             summary.SetServices(avatars, bitmapCache);

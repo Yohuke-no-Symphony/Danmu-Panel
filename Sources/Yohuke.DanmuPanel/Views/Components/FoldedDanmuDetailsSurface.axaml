@@ -1,29 +1,37 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Yohuke.DanmuPanel.ViewModels"
-             xmlns:components="using:Yohuke.DanmuPanel.Views.Components"
              x:Class="Yohuke.DanmuPanel.Views.Components.FoldedDanmuDetailsSurface"
-             x:DataType="vm:FeedViewModel" Width="540">
+             x:DataType="vm:FeedViewModel">
+    <UserControl.Resources>
+        <ControlTheme x:Key="FoldedDanmuDetailsPresenterTheme" TargetType="FlyoutPresenter">
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <ContentPresenter Name="PART_ContentPresenter"
+                                      Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      Background="{DynamicResource AppPanelBrush}"
+                                      BorderBrush="{DynamicResource AppBorderBrush}"
+                                      BorderThickness="1" CornerRadius="{StaticResource WorkbenchControlCornerRadius}"
+                                      Padding="4" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
+    </UserControl.Resources>
     <UserControl.Styles>
+        <Style Selector="ListBox">
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+        </Style>
         <Style Selector="ListBoxItem">
             <Setter Property="Padding" Value="0" />
             <Setter Property="Margin" Value="0" />
         </Style>
-        <Style Selector="components|MessageFeedColumnLayout">
-            <Setter Property="CanResize" Value="False" />
+        <Style Selector="TextBlock.danmuFeedMeta">
+            <Setter Property="IsVisible" Value="False" />
         </Style>
     </UserControl.Styles>
-    <Grid RowDefinitions="Auto,*" RowSpacing="8" Classes.compactDanmu="{Binding IsCompactDisplay}"
-          Classes.compactDanmuWrap="{Binding IsCompactMessageWrap}">
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-            <TextBlock Text="{Loc Key=Panel.FoldedDanmuDetails}" FontWeight="SemiBold"
-                       TextWrapping="Wrap" VerticalAlignment="Center" />
-            <Button x:Name="CloseDetailsButton" Grid.Column="1" AutomationProperties.Name="{Loc Key=Panel.CopyClose}"
-                    ToolTip.Tip="{Loc Key=Panel.CopyClose}">
-                <LucideIcon Kind="X" Size="16" />
-            </Button>
-        </Grid>
-        <ContentControl x:Name="DetailsListHost" Grid.Row="1" HorizontalContentAlignment="Stretch"
+    <Grid Classes.compactDanmu="{Binding IsCompactDisplay}">
+        <ContentControl x:Name="DetailsListHost" HorizontalContentAlignment="Stretch"
                         VerticalContentAlignment="Stretch" />
     </Grid>
 </UserControl>

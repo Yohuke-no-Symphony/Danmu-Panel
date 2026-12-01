@@ -5,7 +5,6 @@ using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
 using Avalonia.Input;
 using Avalonia.LogicalTree;
-using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
@@ -555,7 +554,7 @@ internal sealed partial class UserAvatarView : UserControl
 
     private void ResetPlaceholder()
     {
-        circle.Bind(Shape.FillProperty, new DynamicResourceExtension("AppAvatarBrush"));
+        circle.ClearValue(Shape.FillProperty);
         placeholder.IsVisible = true;
     }
 }

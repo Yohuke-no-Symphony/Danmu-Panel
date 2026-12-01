@@ -37,9 +37,9 @@ public sealed class DanmuFoldingFeedTests
         await using var runtime = new PanelRuntime(new(directory.Path), new() { Settings = settings });
         var first = Message(1, 0);
         var between = Message(2, 500, "独立弹幕");
-        var second = Message(3, 1000);
+        var second = Message(3, 1000) with { UserUid = first.UserUid, UserName = "换了昵称" };
         var summary = Message(4, 1500, "醒目留言") with { Kind = MessageKind.SuperChat, UnitPrice = 30, Quantity = 1 };
-        var third = Message(5, 5000);
+        var third = Message(5, 5000) with { UserName = first.UserName };
         var fourth = Message(6, 5000);
         var late = Message(7, 5001);
         var hidden = Message(8, 2000, "屏蔽内容");
@@ -56,6 +56,8 @@ public sealed class DanmuFoldingFeedTests
 
         var group = Assert.IsType<FoldedDanmuRowViewModel>(feed.ScrollingRows[0]);
         Assert.Equal(3, group.Count);
+        Assert.Equal(2, group.SenderCount);
+        Assert.Equal(new[] { first.UserUid, third.UserUid }, group.AvatarSenders.Select(item => item.UserUid));
         Assert.Same(originals[0], group.Representative);
         Assert.Equal(new[] { first.Id, second.Id, third.Id }, group.Members.Select(item => item.Record.Id));
         Assert.Same(originals[1], feed.ScrollingRows[1]);
@@ -77,6 +79,7 @@ public sealed class DanmuFoldingFeedTests
 
         Assert.Equal(payloadReads, runtime.Messages.PayloadRowsRead);
         Assert.Equal(4, group.Count);
+        Assert.Equal(3, group.SenderCount);
         Assert.Equal(new[] { first.Id, between.Id, summary.Id, late.Id }, feed.ScrollingRows.Select(RowId));
         using var reloaded = new FeedViewModel(runtime, MessageKind.Danmu);
         await reloaded.SelectRoomAsync(new() { Id = "room" });
@@ -84,6 +87,7 @@ public sealed class DanmuFoldingFeedTests
         Assert.Equal(feed.ScrollingItems.Select(item => item.Record.Id), reloaded.ScrollingItems.Select(item => item.Record.Id));
         Assert.Equal(feed.ScrollingRows.Select(RowId), reloaded.ScrollingRows.Select(RowId));
         Assert.Equal(group.Members.Select(item => item.Record.Id), reloadedGroup.Members.Select(item => item.Record.Id));
+        Assert.Equal(group.SenderCount, reloadedGroup.SenderCount);
     }
 
     /// <summary>实时窗口裁掉组首后沿用原汇总行，代表和成员随保留边界更新。</summary>
@@ -164,7 +168,7 @@ public sealed class DanmuFoldingFeedTests
         Assert.Equal(originals, feed.ScrollingItems);
     }
 
-    /// <summary>明细保持实时同步，原消息可复制和置顶，组消失或切房时关闭浮层。</summary>
+    /// <summary>明细呈现带拼音的身份，实时同步并支持原消息操作。</summary>
     [AvaloniaFact]
     public async Task DetailsUpdateInPlaceAndKeepOriginalMessageActions()
     {
@@ -175,6 +179,8 @@ public sealed class DanmuFoldingFeedTests
         var fourth = Message(4, 3000);
         var fifth = Message(5, 4000);
         var settings = CreateSettings();
+        settings.CompactDanmuDisplay = false;
+        settings.ShowUserPinyin = true;
         settings.SpecialAttention.Users.Add(new() { UserUid = fourth.UserUid, DisplayName = fourth.UserName });
         await using var runtime = new PanelRuntime(new(directory.Path), new() { Settings = settings });
         await runtime.Messages.AppendBatchAsync([first, second, third], settings.Reading);
@@ -184,6 +190,7 @@ public sealed class DanmuFoldingFeedTests
         try
         {
             await view.Model.SelectRoomAsync(new() { Id = "room" });
+            await view.Model.WaitForPresentationAsync();
             window.Show();
             Pump(window);
             var row = Assert.Single(view.GetVisualDescendants().OfType<FoldedDanmuRow>());
@@ -212,6 +219,14 @@ public sealed class DanmuFoldingFeedTests
             var originalItem = Assert.IsType<MessageItemViewModel>(original.DataContext);
             Assert.Same(view.Model.ScrollingItems[1], originalItem);
             Assert.Equal(second.ReplyUserName, originalItem.Record.ReplyUserName);
+            var identity = Assert.IsType<MessageIdentitySurface>(original.Content);
+            var avatar = Assert.Single(identity.GetVisualDescendants().OfType<UserAvatarView>());
+            Assert.Equal(second.UserUid, avatar.UserUid);
+            var name = Assert.Single(identity.GetVisualDescendants().OfType<EmoticonTextBlock>());
+            Assert.Equal(second.UserName, name.ContentText);
+            Assert.NotEmpty(name.Annotations!);
+            Assert.DoesNotContain(identity.GetVisualDescendants().OfType<TextBlock>(),
+                text => text.Classes.Contains("danmuFeedMeta") && text.IsEffectivelyVisible);
 
             var menu = Assert.IsType<LocalizedContextMenu>(original.ContextMenu);
             menu.Open(original);
@@ -259,7 +274,61 @@ public sealed class DanmuFoldingFeedTests
         }
     }
 
-    /// <summary>长明细回看时保持原消息位置，滚回底部后继续跟随，支持 Escape 关闭。</summary>
+    /// <summary>折叠行共享普通行分栏，窄化时只减少头像，人数和弹幕数保持独立。</summary>
+    [AvaloniaFact]
+    public async Task FoldedIdentityKeepsColumnAlignmentAndFitsTenAvatarsAtMost()
+    {
+        using var directory = new MessageStoreTestDirectory();
+        var settings = CreateSettings();
+        settings.ShowUserAvatars = true;
+        await using var runtime = new PanelRuntime(new(directory.Path), new() { Settings = settings });
+        var records = Enumerable.Range(1, 14).Select(index => Message(index, index * 100) with { UserUid = 0 }).ToArray();
+        var secondFromFirst = Message(15, 1500) with { UserUid = 0, UserName = records[0].UserName };
+        var independent = Message(16, 2000, "独立弹幕") with { UserUid = 0 };
+        await runtime.Messages.AppendBatchAsync([.. records, secondFromFirst, independent], settings.Reading);
+        var errors = new List<Exception>();
+        var view = new MessageFeedView(runtime, MessageKind.Danmu, errors.Add);
+        var window = new Window { Width = 720, Height = 400, Content = view };
+        try
+        {
+            await view.Model.SelectRoomAsync(new() { Id = "room" });
+            window.Show();
+            await SettleAsync(window);
+
+            var row = Assert.Single(view.GetVisualDescendants().OfType<FoldedDanmuRow>());
+            var group = Assert.IsType<FoldedDanmuRowViewModel>(row.DataContext);
+            Assert.Equal(records.Take(10).Select(record => record.Id), group.AvatarSenders.Select(item => item.Record.Id));
+            Assert.All(row.GetVisualDescendants().OfType<UserAvatarView>(), avatar => Assert.Same(runtime.UserAvatars, avatar.AvatarService));
+            var stack = Assert.Single(row.GetVisualDescendants().OfType<OverlappingAvatarPanel>());
+            var avatars = VisibleAvatars(stack);
+            Assert.Equal(10, avatars.Length);
+            Assert.InRange(avatars[1].Bounds.Left, 1, avatars[0].Bounds.Right - 1);
+
+            window.Width = 190;
+            await SettleAsync(window);
+
+            Assert.InRange(VisibleAvatars(stack).Length, 1, 9);
+            var senderCount = row.FindControl<TextBlock>("FoldedSenderCount")!;
+            Assert.Equal("(14)", senderCount.Text);
+            var danmuCount = row.FindControl<TextBlock>("FoldedMessageCount")!;
+            Assert.Equal("×15", danmuCount.Text);
+            Assert.True(senderCount.Bounds.Width > 0 && danmuCount.Bounds.Width > 0);
+            var separator = row.FindControl<Border>("FoldedColumnSeparator")!;
+            var normalRow = Assert.Single(view.GetVisualDescendants().OfType<MessageFeedRow>());
+            var splitter = Assert.Single(normalRow.GetVisualDescendants().OfType<MessageColumnSplitter>());
+            var splitterCenter = splitter.TranslatePoint(new Point(splitter.Bounds.Width / 2, 0), view)!.Value.X;
+            var separatorCenter = separator.TranslatePoint(new Point(separator.Bounds.Width / 2, 0), view)!.Value.X;
+            Assert.InRange(Math.Abs(splitterCenter - separatorCenter), 0, 1);
+            Assert.Empty(errors);
+        }
+        finally
+        {
+            view.Model.Dispose();
+            window.Close();
+        }
+    }
+
+    /// <summary>长明细铺满浮层，回看和跟随时保持滚动位置，可用 Escape 或点击外部关闭。</summary>
     [AvaloniaTheory]
     [InlineData(380, false)]
     [InlineData(920, true)]
@@ -281,11 +350,22 @@ public sealed class DanmuFoldingFeedTests
             await view.Model.SelectRoomAsync(new() { Id = "room" });
             window.Show();
             await SettleAsync(window);
-            Assert.Single(view.GetVisualDescendants().OfType<FoldedDanmuRow>()).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            var foldedRow = Assert.Single(view.GetVisualDescendants().OfType<FoldedDanmuRow>());
+            foldedRow.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await SettleAsync(window);
             var details = Assert.IsType<FoldedDanmuDetailsPopup>(view.FoldedDetailsPopup);
             var list = details.List;
             var viewer = Assert.IsType<ScrollViewer>(list.Scroll);
+            var surface = Assert.IsType<FoldedDanmuDetailsSurface>(details.Content);
+            Assert.InRange(surface.Bounds.Width, 1, 200);
+            Assert.Empty(surface.GetVisualAncestors().OfType<ScrollViewer>());
+
+            window.Width -= 48;
+            await SettleAsync(window);
+
+            Assert.InRange(surface.Bounds.Width, 1, Math.Min(200, window.ClientSize.Width - 32));
+            Assert.Equal(0, viewer.ScrollBarMaximum.X);
+            Assert.Equal(surface.Bounds.Width, surface.ListHost.Bounds.Width);
             var presenter = Assert.Single(viewer.GetVisualDescendants().OfType<ScrollContentPresenter>(),
                 control => control.TemplatedParent == viewer);
             Assert.True(viewer.ScrollBarMaximum.Y > viewer.Viewport.Height);
@@ -319,13 +399,24 @@ public sealed class DanmuFoldingFeedTests
 
             Assert.InRange(Math.Abs(viewer.ScrollBarMaximum.Y - viewer.Offset.Y), 0, 1);
             Assert.Contains(VisibleDetailRows(list, viewer), row => row.Item.Record.Id == atLatest.Id);
-            var surface = Assert.IsType<FoldedDanmuDetailsSurface>(details.Content);
-            surface.CloseButton.Focus();
             TopLevel.GetTopLevel(surface)!.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
             await SettleAsync(window);
 
             Assert.Null(view.FoldedDetailsPopup);
             Assert.False(details.IsOpen);
+
+            foldedRow.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await SettleAsync(window);
+
+            var reopened = Assert.IsType<FoldedDanmuDetailsPopup>(view.FoldedDetailsPopup);
+            Assert.True(reopened.IsOpen);
+            var blank = new Point(window.ClientSize.Width - 8, window.ClientSize.Height - 8);
+            window.MouseDown(blank, MouseButton.Left);
+            window.MouseUp(blank, MouseButton.Left);
+            await SettleAsync(window);
+
+            Assert.Null(view.FoldedDetailsPopup);
+            Assert.False(reopened.IsOpen);
             Assert.Empty(errors);
         }
         finally
@@ -334,6 +425,11 @@ public sealed class DanmuFoldingFeedTests
             view.Model.Dispose();
             window.Close();
         }
+    }
+
+    private static Control[] VisibleAvatars(OverlappingAvatarPanel panel)
+    {
+        return panel.Children.Where(child => child.Bounds.Width > 0 && child.Bounds.Right <= panel.Bounds.Width).ToArray();
     }
 
     private static IEnumerable<(MessageItemViewModel Item, double Y)> VisibleDetailRows(ListBox list, ScrollViewer viewer)

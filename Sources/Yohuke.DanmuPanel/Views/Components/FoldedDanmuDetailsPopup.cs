@@ -28,7 +28,6 @@ internal sealed class FoldedDanmuDetailsPopup : Flyout
         this.model = model;
         surface = new() { DataContext = model };
         surface.ListHost.Content = list;
-        surface.CloseButton.Click += (_, _) => Hide();
         surface.AddHandler(InputElement.KeyDownEvent, OnKeyDown, RoutingStrategies.Bubble);
         surface.AddHandler(EmoticonTextBlock.AsyncContentUpdatingEvent, (_, _) => BeginViewportUpdate());
         surface.AddHandler(EmoticonTextBlock.AsyncContentUpdatedEvent, (_, _) =>
@@ -37,13 +36,14 @@ internal sealed class FoldedDanmuDetailsPopup : Flyout
             EndViewportUpdate();
         });
         Content = surface;
+        FlyoutPresenterTheme = surface.PresenterTheme;
         Placement = PlacementMode.AnchorAndGravity;
         PlacementAnchor = PopupAnchor.BottomLeft;
         PlacementGravity = PopupGravity.BottomRight;
         OverlayDismissEventPassThrough = false;
         Opened += (_, _) =>
         {
-            surface.CloseButton.Focus();
+            List.Focus();
             Dispatcher.UIThread.Post(AttachScroll, DispatcherPriority.Loaded);
         };
         Closed += (_, _) =>
@@ -58,10 +58,35 @@ internal sealed class FoldedDanmuDetailsPopup : Flyout
 
     internal void Show(Control owner, TopLevel topLevel, Rect anchorBounds)
     {
-        surface.MaxWidth = Math.Max(0, topLevel.ClientSize.Width - POPUP_WINDOW_MARGIN);
-        surface.MaxHeight = Math.Min(MAX_POPUP_HEIGHT, Math.Max(0, topLevel.ClientSize.Height - POPUP_WINDOW_MARGIN));
+        var rowInsets = Math.Max(0, owner.Bounds.Width - anchorBounds.Width);
+        void UpdateAvailableSize()
+        {
+            var availableWidth = Math.Min(owner.Bounds.Width - rowInsets, topLevel.ClientSize.Width - POPUP_WINDOW_MARGIN);
+            Popup.MaxWidth = Math.Max(0, availableWidth);
+            Popup.MaxHeight = Math.Min(MAX_POPUP_HEIGHT, Math.Max(0, topLevel.ClientSize.Height - POPUP_WINDOW_MARGIN));
+        }
+
+        void OnSizeChanged(object? sender, SizeChangedEventArgs args)
+        {
+            UpdateAvailableSize();
+        }
+
+        void OnClosed(object? sender, EventArgs args)
+        {
+            owner.SizeChanged -= OnSizeChanged;
+            topLevel.SizeChanged -= OnSizeChanged;
+            Closed -= OnClosed;
+        }
+
         Popup.PlacementRect = anchorBounds;
+        UpdateAvailableSize();
         ShowAt(owner);
+        if (IsOpen)
+        {
+            owner.SizeChanged += OnSizeChanged;
+            topLevel.SizeChanged += OnSizeChanged;
+            Closed += OnClosed;
+        }
     }
 
     internal void BeginViewportUpdate()
