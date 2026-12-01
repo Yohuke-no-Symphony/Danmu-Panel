@@ -437,7 +437,7 @@ public sealed partial class MessageFeedView : UserControl, IWorkbenchHeaderActio
 
     private void AttachScroll(ListBox list, MessageKind kind)
     {
-        if (list.GetVisualRoot() is not null && scroll is null &&
+        if (list.IsAttachedToVisualTree() && scroll is null &&
             list.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault() is { } viewer)
         {
             var isDanmu = kind == MessageKind.Danmu;

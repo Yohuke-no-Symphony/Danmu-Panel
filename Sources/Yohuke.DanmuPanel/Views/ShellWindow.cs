@@ -55,9 +55,6 @@ public sealed class ShellWindow : Window
         Height = 820;
         MinWidth = 800;
         MinHeight = 520;
-        ExtendClientAreaToDecorationsHint = true;
-        ExtendClientAreaChromeHints = ExtendClientAreaChromeHints.PreferSystemChrome;
-        ExtendClientAreaTitleBarHeightHint = WindowTitleBar.DEFAULT_HEIGHT;
         if (AssetLoader.Exists(new("avares://Yohuke.DanmuPanel/Assets/favicon.ico")))
         {
             Icon = new WindowIcon(AssetLoader.Open(new("avares://Yohuke.DanmuPanel/Assets/favicon.ico")));

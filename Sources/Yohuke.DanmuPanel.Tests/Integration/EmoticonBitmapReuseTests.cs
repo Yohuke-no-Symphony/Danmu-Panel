@@ -75,7 +75,7 @@ public sealed class EmoticonBitmapReuseTests
             Assert.Same(shared, Image(texts[0]));
 
             host.Child = null;
-            Assert.Throws<NullReferenceException>(() => shared.PixelSize);
+            Assert.Throws<ObjectDisposedException>(() => shared.PixelSize);
             host.Child = view;
             await EmoticonImageTestHelper.LoadAsync(window);
             var restored = VisibleEmoticonTexts(view);

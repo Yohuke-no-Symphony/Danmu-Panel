@@ -78,7 +78,7 @@ public sealed class TranslationPlaceholderTests
             await view.Model.RefreshAsync();
             await view.Model.WaitForPresentationAsync();
             Pump(window);
-            Assert.Null(placeholder.GetVisualRoot());
+            Assert.Null(placeholder.GetPresentationSource());
             Assert.False(placeholder.IsShimmering);
             settings.Translation.Enabled = true;
             await view.Model.RefreshAsync();
@@ -98,7 +98,7 @@ public sealed class TranslationPlaceholderTests
             Assert.Same(item, Assert.Single(view.Model.Items));
             Assert.Same(row, FindRow(view, message.Id));
             Assert.False(item.IsTranslating);
-            Assert.Null(placeholder.GetVisualRoot());
+            Assert.Null(placeholder.GetPresentationSource());
             Assert.False(placeholder.IsShimmering);
             Assert.True(item.HasTranslation);
             Assert.Equal(mode == TranslationDisplayMode.Bilingual, item.ShowOriginal);

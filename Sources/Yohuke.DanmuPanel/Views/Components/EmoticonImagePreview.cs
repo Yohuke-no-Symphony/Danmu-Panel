@@ -107,7 +107,7 @@ internal sealed class EmoticonImagePreview
     private void Show()
     {
         timer.Stop();
-        if (target is null || !target.IsEffectivelyVisible || target.GetVisualRoot() is null)
+        if (target is null || !target.IsEffectivelyVisible || !target.IsAttachedToVisualTree())
         {
             Clear();
             return;
@@ -131,7 +131,7 @@ internal sealed class EmoticonImagePreview
             {
                 return;
             }
-            if (loaded is null || target is null || !target.IsEffectivelyVisible || target.GetVisualRoot() is null)
+            if (loaded is null || target is null || !target.IsEffectivelyVisible || !target.IsAttachedToVisualTree())
             {
                 Clear();
                 return;

@@ -84,12 +84,12 @@ internal sealed class MessageFeedViewportAlignment : IDisposable
     private static double? GetGutter(ListBox list, Thickness margin, ref ScrollViewer? viewer,
         ref ScrollContentPresenter? presenter)
     {
-        var root = list.GetVisualRoot();
+        var root = list.GetPresentationSource();
         if (!list.IsEffectivelyVisible || root is null)
         {
             return null;
         }
-        if (viewer is null || !ReferenceEquals(viewer.GetVisualRoot(), root))
+        if (viewer is null || !ReferenceEquals(viewer.GetPresentationSource(), root))
         {
             viewer = list.GetVisualDescendants().OfType<ScrollViewer>()
                 .FirstOrDefault(candidate => ReferenceEquals(candidate.TemplatedParent, list));
@@ -99,7 +99,7 @@ internal sealed class MessageFeedViewportAlignment : IDisposable
         {
             return null;
         }
-        if (presenter is null || !ReferenceEquals(presenter.GetVisualRoot(), root))
+        if (presenter is null || !ReferenceEquals(presenter.GetPresentationSource(), root))
         {
             var templateOwner = viewer;
             presenter = viewer.GetVisualDescendants().OfType<ScrollContentPresenter>()

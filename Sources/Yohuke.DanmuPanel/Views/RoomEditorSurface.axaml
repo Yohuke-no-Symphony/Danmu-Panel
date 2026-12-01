@@ -26,7 +26,7 @@
         <components:SearchAndManualDialogSurface.SearchContent>
             <Grid RowDefinitions="Auto,*" RowSpacing="12">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                    <TextBox x:Name="LiveRoomSearchTextBox" Watermark="{Loc Key=Panel.RoomSearchHint}"
+                    <TextBox x:Name="LiveRoomSearchTextBox" PlaceholderText="{Loc Key=Panel.RoomSearchHint}"
                              Text="{Binding LiveRoomSearchText}" KeyDown="LiveRoomSearch_OnKeyDown" />
                     <Button Grid.Column="1" Content="{Loc Key=Panel.Search}" Command="{Binding SearchLiveRoomsCommand}" />
                 </Grid>
@@ -65,13 +65,13 @@
                 <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="10">
                     <TextBlock Text="{Loc Key=Panel.Name}" VerticalAlignment="Center" />
                     <TextBox x:Name="ManualRoomNameTextBox" Grid.Column="1"
-                             Watermark="{Loc Key=Panel.Name}" Text="{Binding NewRoomName}" />
+                             PlaceholderText="{Loc Key=Panel.Name}" Text="{Binding NewRoomName}" />
                     <TextBlock Grid.Row="1" Text="{Loc Key=Panel.RoomId}" VerticalAlignment="Center" />
                     <TextBox x:Name="ManualRoomIdTextBox" Grid.Row="1" Grid.Column="1"
-                             Watermark="{Loc Key=Panel.RoomId}" Text="{Binding NewRoomId}" IsReadOnly="{Binding IsExisting}" />
+                             PlaceholderText="{Loc Key=Panel.RoomId}" Text="{Binding NewRoomId}" IsReadOnly="{Binding IsExisting}" />
                     <TextBlock Grid.Row="2" Text="{Loc Key=Workspace.OwnerUid}" VerticalAlignment="Center" />
                     <TextBox x:Name="ManualRoomOwnerUidTextBox" Grid.Row="2" Grid.Column="1"
-                             Text="{Binding NewRoomOwnerUid}" Watermark="{Loc Key=Workspace.OwnerUid}" />
+                             Text="{Binding NewRoomOwnerUid}" PlaceholderText="{Loc Key=Workspace.OwnerUid}" />
                     <Button x:Name="ManualRoomConfirmButton" Grid.Row="3" Grid.Column="1" Classes="primaryButton"
                             Content="{Binding AddDialogPrimaryText}" HorizontalAlignment="Right" Command="{Binding ConfirmCommand}" />
                 </Grid>

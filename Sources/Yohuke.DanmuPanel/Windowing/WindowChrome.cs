@@ -22,7 +22,6 @@ public static class WindowChrome
         frame.BodyContent = content;
         window.Content = frame;
         window.ExtendClientAreaToDecorationsHint = true;
-        window.ExtendClientAreaChromeHints = ExtendClientAreaChromeHints.PreferSystemChrome;
         window.ExtendClientAreaTitleBarHeightHint = titleBar.Height;
         var chrome = Attach(window, titleBar);
         window.Closed += OnClosed;
@@ -38,10 +37,10 @@ public static class WindowChrome
 
     internal static IWindowChrome Attach(Window window, IWindowTitleBar titleBar)
     {
-        window.SystemDecorations = SystemDecorations.Full;
+        window.WindowDecorations = WindowDecorations.Full;
         if (OperatingSystem.IsWindows() && window.TryGetPlatformHandle() is { HandleDescriptor: "HWND" })
         {
-            return new WindowsWindowChrome(window, titleBar, (Control)window.Content!);
+            return new WindowsWindowChrome(window, titleBar);
         }
 
         if (OperatingSystem.IsMacOS() && window.TryGetPlatformHandle() is IPlatformHandle { HandleDescriptor: "NSWindow", Handle: not 0 })

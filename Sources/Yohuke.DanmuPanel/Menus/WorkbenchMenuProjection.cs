@@ -105,7 +105,7 @@ internal sealed class WorkbenchMenuProjection : IDisposable
                     {
                         Command = item.Command,
                         Icon = item.Icon is { } nativeIcon ? icons.GetNative(nativeIcon) : null,
-                        ToggleType = item.IsCheckable ? NativeMenuItemToggleType.CheckBox : NativeMenuItemToggleType.None
+                        ToggleType = item.IsCheckable ? MenuItemToggleType.CheckBox : MenuItemToggleType.None
                     };
                     windowGroup.Items.Add(windowItem);
                     nativeGroup.Menu.Items.Add(nativeItem);

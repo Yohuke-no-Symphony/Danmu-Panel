@@ -3,7 +3,6 @@ using System.Runtime.Versioning;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
-using Avalonia.Platform;
 using Avalonia.Threading;
 
 namespace Yohuke.DanmuPanel.Windowing;
@@ -29,8 +28,6 @@ internal sealed class MacOsWindowChrome : IWindowChrome
             throw new ArgumentException(Localization.Get("Window.Chrome.InvalidTitleBarHeight"), nameof(titleBar));
         }
 
-        window.ExtendClientAreaChromeHints = ExtendClientAreaChromeHints.SystemChrome |
-                                            ExtendClientAreaChromeHints.OSXThickTitleBar;
         window.ExtendClientAreaToDecorationsHint = true;
         window.ExtendClientAreaTitleBarHeightHint = titleBar.View.Height;
         contentSizing = new(window, QueueRefresh, ResizeClient, () => window.ClientSize);

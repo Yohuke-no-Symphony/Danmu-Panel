@@ -258,7 +258,7 @@ internal sealed class MessageFeedListBox(Func<MessageFeedRow> createRow, Message
     private void QueueVisibilityUpdate()
     {
         if (isVisibilityUpdateQueued || MessageBecameVisible is null && MessageBecameHidden is null ||
-            this.GetVisualRoot() is null)
+            !this.IsAttachedToVisualTree())
         {
             return;
         }
@@ -329,7 +329,7 @@ internal sealed class MessageFeedListBox(Func<MessageFeedRow> createRow, Message
         {
             return null;
         }
-        if (visibilityPresenter is null || !ReferenceEquals(visibilityPresenter.GetVisualRoot(), this.GetVisualRoot()))
+        if (visibilityPresenter is null || !ReferenceEquals(visibilityPresenter.GetPresentationSource(), this.GetPresentationSource()))
         {
             visibilityPresenter = viewer.GetVisualDescendants().OfType<ScrollContentPresenter>()
                 .FirstOrDefault(candidate => ReferenceEquals(candidate.TemplatedParent, viewer));

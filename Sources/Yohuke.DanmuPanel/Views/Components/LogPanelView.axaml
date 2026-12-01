@@ -81,7 +81,7 @@
                          MaxWidth="160"
                          MinWidth="0"
                          Margin="0,0,6,6"
-                         Watermark="{Loc Key=UI.LogPanelView.Search}"
+                         PlaceholderText="{Loc Key=UI.LogPanelView.Search}"
                          ToolTip.Tip="{Loc Key=UI.LogPanelView.SearchHint}"
                          Text="{Binding FilterText, Mode=TwoWay}" />
                 <Button Name="CopyLogSelected"

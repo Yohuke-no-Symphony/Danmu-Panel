@@ -37,7 +37,7 @@
                                            VerticalAlignment="Center" />
                                 <TextBox x:Name="DanmuRegexPatternInput" Grid.Column="1" MinWidth="100"
                                          Text="{Binding Pattern, Mode=TwoWay}" AcceptsReturn="False"
-                                         TextWrapping="NoWrap" Watermark="{Loc Key=Settings.DanmuRegexPattern}"
+                                         TextWrapping="NoWrap" PlaceholderText="{Loc Key=Settings.DanmuRegexPattern}"
                                          AutomationProperties.Name="{Loc Key=Settings.DanmuRegexPattern}" />
                                 <CheckBox x:Name="DanmuRegexBlockDisplayCheckBox" Grid.Column="2"
                                           HorizontalAlignment="Center" VerticalAlignment="Center"

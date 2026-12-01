@@ -228,7 +228,7 @@ public sealed class EmoticonTextVisibilityTests
 
             host.IsVisible = false;
             AssertDeferred(text, "[笑]");
-            Assert.Throws<NullReferenceException>(() => decoded.PixelSize);
+            Assert.Throws<ObjectDisposedException>(() => decoded.PixelSize);
 
             host.IsVisible = true;
             await EmoticonImageTestHelper.LoadAsync(window);
@@ -272,7 +272,7 @@ public sealed class EmoticonTextVisibilityTests
             await EmoticonImageTestHelper.LoadAsync(window);
 
             var switched = FindOriginal(!compact);
-            Assert.Null(original.GetVisualRoot());
+            Assert.Null(original.GetPresentationSource());
             Assert.False(original.HasAnnotations);
             Assert.True(switched.HasAnnotations);
             Assert.Equal("你好世界", switched.ContentText);
@@ -283,7 +283,7 @@ public sealed class EmoticonTextVisibilityTests
 
             row.DataContext = null;
             Assert.Null(switched.DataContext);
-            Assert.Null(switched.GetVisualRoot());
+            Assert.Null(switched.GetPresentationSource());
             row.DataContext = new MessageItemViewModel(new()
             {
                 Kind = MessageKind.Danmu, UserName = "新观众", Content = "晚上好"

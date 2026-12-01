@@ -9,7 +9,6 @@ using Yohuke.DanmuPanel.Models.Translation;
 using Yohuke.DanmuPanel.Services.Translation;
 using Yohuke.DanmuPanel.Views.Components;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Yohuke.DanmuPanel.Tests.Windowing;
 

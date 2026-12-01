@@ -118,7 +118,7 @@ public sealed class PinyinLoadingPlaceholderTests
 
             Assert.All(waiting, control => Assert.False(control.IsShimmering));
             Assert.False(waiting.Single(control => control.Classes.Contains("namePinyinPending")).IsVisible);
-            Assert.Null(waiting.Single(control => control.Classes.Contains("contentPinyinPending")).GetVisualRoot());
+            Assert.Null(waiting.Single(control => control.Classes.Contains("contentPinyinPending")).GetPresentationSource());
             Assert.NotEmpty(Assert.Single(view.Model.Items).ContentPinyin);
             Assert.Empty(errors);
         }

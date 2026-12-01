@@ -112,6 +112,59 @@ public sealed class MessageReadTabsTests
         }
     }
 
+    /// <summary>默认工作区下窄栏的已读标签和按钮都可点击，宽栏保留单行标题。</summary>
+    [AvaloniaTheory]
+    [InlineData(MessageKind.Gift, WorkbenchPanelIds.GIFT, true)]
+    [InlineData(MessageKind.RedPocket, WorkbenchPanelIds.RED_POCKET, true)]
+    [InlineData(MessageKind.SuperChat, WorkbenchPanelIds.SUPER_CHAT, false)]
+    public async Task DefaultWorkspaceHeaderKeepsReadTabsAndActionsReachable(MessageKind kind, string panelId, bool narrow)
+    {
+        using var directory = new MessageStoreTestDirectory();
+        await using var runtime = CreateRuntime(directory);
+        var view = new MessageFeedView(runtime, kind, exception => Assert.Fail(exception.ToString()));
+        var panels = WorkbenchPanelIds.All.ToDictionary(id => id, id => (Control)new TextBlock { Text = id });
+        panels[panelId] = view;
+        var shell = new ShellWindow(panels, new TextBlock(), directory.Path);
+        try
+        {
+            await shell.InitializeLayoutAsync();
+            await view.Model.SelectRoomAsync(new() { Id = "tab" });
+            shell.Width = 1400;
+            shell.Height = 864;
+            shell.Show();
+            Pump(shell);
+
+            var tabs = FindTabs(shell);
+            var readTab = Assert.IsType<TabStripItem>(tabs.Items[1]);
+            var readPoint = readTab.TranslatePoint(new Rect(readTab.Bounds.Size).Center, shell)!.Value;
+            var hit = Assert.IsAssignableFrom<Visual>(shell.InputHitTest(readPoint));
+            Assert.Contains(readTab, hit.GetSelfAndVisualAncestors());
+            Click(shell, readTab);
+            Assert.Equal(1, tabs.SelectedIndex);
+
+            var chrome = Assert.IsType<WorkbenchToolChromeControl>(tabs.FindAncestorOfType<WorkbenchToolChromeControl>());
+            var title = Assert.Single(chrome.GetVisualDescendants().OfType<TextBlock>(), text => text.Name == "PART_Title");
+            Assert.True(title.Bounds.Width > 0);
+            var actions = Assert.Single(chrome.GetVisualDescendants().OfType<Control>(), control => control.Name == "PART_HeaderActions");
+            var titleY = title.TranslatePoint(default, chrome)!.Value.Y;
+            var actionsY = actions.TranslatePoint(default, chrome)!.Value.Y;
+            Assert.Equal(narrow, actionsY >= titleY + title.Bounds.Height);
+            foreach (var button in chrome.GetVisualDescendants().OfType<Button>()
+                         .Where(button => button.Classes.Contains("dockChromeButton") && button.IsEffectivelyVisible && button.IsEffectivelyEnabled))
+            {
+                var center = button.TranslatePoint(new Rect(button.Bounds.Size).Center, shell)!.Value;
+                hit = Assert.IsAssignableFrom<Visual>(shell.InputHitTest(center));
+                Assert.Contains(button, hit.GetSelfAndVisualAncestors());
+            }
+        }
+        finally
+        {
+            view.Model.Dispose();
+            await shell.CloseAsync();
+            Dispatcher.UIThread.RunJobs();
+        }
+    }
+
     /// <summary>普通弹幕标题保持原有布局。</summary>
     [AvaloniaFact]
     public async Task DanmuHeaderHasNoReadTabs()

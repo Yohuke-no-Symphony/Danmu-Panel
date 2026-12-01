@@ -6,7 +6,6 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Xunit;
-using Xunit.Abstractions;
 using Yohuke.DanmuPanel.Models.Messages;
 using Yohuke.DanmuPanel.Models.State;
 using Yohuke.DanmuPanel.Models.Translation;
@@ -204,7 +203,7 @@ public sealed class MessageFeedTextLayoutStabilityTests(ITestOutputHelper output
             Pump(window);
 
             Assert.False(placeholders.Single(control => control.Classes.Contains("namePinyinPending")).IsVisible);
-            Assert.Null(contentPlaceholder.GetVisualRoot());
+            Assert.Null(contentPlaceholder.GetPresentationSource());
             Assert.True(Assert.IsType<EmoticonTextBlock>(VisibleText(row, "originalText")).IsSingleTextLine);
             output.WriteLine($"name={pendingNameHeight}->{nameRegion.Bounds.Height}, content={pendingContentHeight}->{contentRegion.Bounds.Height}");
             Assert.InRange(Math.Abs(nameRegion.Bounds.Height - pendingNameHeight), 0, 0.5);
@@ -269,7 +268,7 @@ public sealed class MessageFeedTextLayoutStabilityTests(ITestOutputHelper output
             }, settings);
             Pump(window);
 
-            Assert.Null(placeholder.GetVisualRoot());
+            Assert.Null(placeholder.GetPresentationSource());
             Assert.False(placeholder.IsShimmering);
             Assert.True(EmoticonTextBlock.HasSingleTextLine(VisibleText(row, "translatedText")));
             output.WriteLine($"body={pendingBodyHeight}->{body.Bounds.Height}, translation={pendingTranslationHeight}->{translationRegion.Bounds.Height}");

@@ -15,7 +15,7 @@
             <Image x:Name="CaptchaImage" Height="68" Stretch="Uniform"
                    AutomationProperties.Name="{Loc Key=UI.BilibiliCaptchaWindow.Image}" />
             <TextBox x:Name="ImageCode" MaxLength="128"
-                     Watermark="{Loc Key=UI.BilibiliCaptchaWindow.ImageCode}"
+                     PlaceholderText="{Loc Key=UI.BilibiliCaptchaWindow.ImageCode}"
                      AutomationProperties.Name="{Loc Key=UI.BilibiliCaptchaWindow.ImageCode}" />
             <Button x:Name="SubmitImageCode" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                     Classes="primaryButton" Content="{Loc Key=UI.BilibiliCaptchaWindow.Verify}"

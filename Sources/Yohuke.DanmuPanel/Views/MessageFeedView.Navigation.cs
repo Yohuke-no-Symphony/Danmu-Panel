@@ -76,7 +76,7 @@ public sealed partial class MessageFeedView
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
                 token.ThrowIfCancellationRequested();
-                if (this.GetVisualRoot() is null || !IsEffectivelyVisible || !Model.Items.Contains(item) ||
+                if (!this.IsAttachedToVisualTree() || !IsEffectivelyVisible || !Model.Items.Contains(item) ||
                     Model.SelectedRoom?.Id != record.RoomTabId)
                 {
                     return;

@@ -153,7 +153,7 @@ public sealed class ContentPinyinFeedTests
             await view.Model.RefreshAsync();
             await view.Model.WaitForPresentationAsync();
             Pump(window);
-            Assert.Null(original.GetVisualRoot());
+            Assert.Null(original.GetPresentationSource());
             Assert.DoesNotContain(view.GetVisualDescendants().OfType<Control>(),
                 control => control.Classes.Contains("originalText"));
 

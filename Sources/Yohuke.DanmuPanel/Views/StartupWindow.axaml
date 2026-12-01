@@ -6,7 +6,7 @@
         Title="{Loc Key=Panel.Startup.Title}"
         Width="336"
         Height="448"
-        SystemDecorations="None"
+        WindowDecorations="None"
         CanResize="False"
         CanMaximize="False"
         Background="Transparent"

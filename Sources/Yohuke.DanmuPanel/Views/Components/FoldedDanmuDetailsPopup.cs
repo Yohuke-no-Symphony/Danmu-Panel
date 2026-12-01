@@ -115,7 +115,7 @@ internal sealed class FoldedDanmuDetailsPopup : Flyout
 
     private void AttachScroll()
     {
-        if (!IsOpen || scroll is not null || List.GetVisualRoot() is null || List.Scroll is not ScrollViewer viewer)
+        if (!IsOpen || scroll is not null || !List.IsAttachedToVisualTree() || List.Scroll is not ScrollViewer viewer)
         {
             return;
         }

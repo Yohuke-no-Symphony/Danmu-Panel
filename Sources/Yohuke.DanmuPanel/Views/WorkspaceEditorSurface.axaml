@@ -20,7 +20,7 @@
                             <StackPanel Spacing="10">
                                 <TextBlock Text="{Loc Key=Panel.Name}" Classes="sectionTitle" />
                                 <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                                    <TextBox x:Name="WorkspaceNameInput" Text="{Binding Name, Mode=TwoWay}" Watermark="{Loc Key=Panel.Name}" />
+                                    <TextBox x:Name="WorkspaceNameInput" Text="{Binding Name, Mode=TwoWay}" PlaceholderText="{Loc Key=Panel.Name}" />
                                     <Button x:Name="ExportButton" Command="{Binding ExportCommand}" Grid.Column="1" Classes="iconButton" ToolTip.Tip="{Loc Key=Workspace.Export}" AutomationProperties.Name="{Loc Key=Workspace.Export}"><LucideIcon Kind="FileDown" /></Button>
                                     <Button x:Name="DeleteWorkspaceButton" Command="{Binding DeleteWorkspaceCommand}" Grid.Column="2" Classes="iconButton" ToolTip.Tip="{Loc Key=Panel.Delete}" AutomationProperties.Name="{Loc Key=Panel.Delete}"><LucideIcon Kind="Trash2" /></Button>
                                 </Grid>
@@ -43,13 +43,13 @@
                                         <DataTemplate DataType="vm:WorkspaceRoomEditorViewModel">
                                             <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource AppBorderBrush}" Padding="0,8">
                                                 <Grid ColumnDefinitions="*,130,Auto" RowDefinitions="Auto,Auto" RowSpacing="8" ColumnSpacing="8">
-                                                    <TextBox Text="{Binding Name, Mode=TwoWay}" Watermark="{Loc Key=Panel.Name}" />
-                                                    <TextBox Grid.Column="1" Text="{Binding State.RoomId}" IsReadOnly="True" Watermark="{Loc Key=Panel.RoomId}" />
+                                                    <TextBox Text="{Binding Name, Mode=TwoWay}" PlaceholderText="{Loc Key=Panel.Name}" />
+                                                    <TextBox Grid.Column="1" Text="{Binding State.RoomId}" IsReadOnly="True" PlaceholderText="{Loc Key=Panel.RoomId}" />
                                                     <Button Grid.Column="2" Classes="iconButton" Command="{Binding $parent[UserControl].((vm:WorkspaceEditorViewModel)DataContext).DeleteRoomCommand}" CommandParameter="{Binding}" ToolTip.Tip="{Loc Key=Panel.Delete}" AutomationProperties.Name="{Loc Key=Panel.Delete}"><LucideIcon Kind="Trash2" /></Button>
                                                     <ComboBox Grid.Row="1" ItemsSource="{Binding AccountChoices}" SelectedItem="{Binding SelectedAccount, Mode=TwoWay}" HorizontalAlignment="Stretch">
                                                         <ComboBox.ItemTemplate><DataTemplate DataType="state:AccountChoice"><TextBlock Text="{Binding Name}" /></DataTemplate></ComboBox.ItemTemplate>
                                                     </ComboBox>
-                                                    <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding OwnerUid, Mode=TwoWay}" Watermark="{Loc Key=Workspace.OwnerUid}" ToolTip.Tip="{Loc Key=Workspace.OwnerUid}" />
+                                                    <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding OwnerUid, Mode=TwoWay}" PlaceholderText="{Loc Key=Workspace.OwnerUid}" ToolTip.Tip="{Loc Key=Workspace.OwnerUid}" />
                                                 </Grid>
                                             </Border>
                                         </DataTemplate>

@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Chrome;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using Yohuke.DanmuPanel.Windowing;
@@ -86,11 +87,6 @@ public partial class WindowTitleBar : UserControl, IWindowTitleBar
 
     Control IWindowTitleBar.View => this;
 
-    bool IWindowTitleBar.IsDragRegion(Point windowPoint)
-    {
-        return IsDragRegion(windowPoint);
-    }
-
     internal bool IsDragRegion(Point windowPoint)
     {
         if (TopLevel.GetTopLevel(this) is not Window window || !IsEffectivelyVisible ||
@@ -117,7 +113,8 @@ public partial class WindowTitleBar : UserControl, IWindowTitleBar
 
     private void TitleBar_OnPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (TopLevel.GetTopLevel(this) is not Window window ||
+        if (WindowDecorationProperties.GetElementRole(this) == WindowDecorationsElementRole.TitleBar ||
+            TopLevel.GetTopLevel(this) is not Window window ||
             !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed || !IsDragRegion(e.GetPosition(window)))
         {
             return;

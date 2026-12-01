@@ -49,7 +49,7 @@ public sealed partial class MessageFeedView
             FoldedDetailsPopup = null;
             CopyPopup?.Hide();
             var rowButton = (list.ContainerFromItem(group) as FoldedDanmuListBoxItem)?.Row;
-            if (list.GetVisualRoot() is not null && rowButton?.Focus() != true)
+            if (list.IsAttachedToVisualTree() && rowButton?.Focus() != true)
             {
                 list.Focus();
             }

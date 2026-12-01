@@ -37,7 +37,7 @@ internal sealed partial class FoldedDanmuRow : Button
     protected override void OnDataContextChanged(EventArgs e)
     {
         base.OnDataContextChanged(e);
-        if (this.GetVisualRoot() is not null)
+        if (this.IsAttachedToVisualTree())
         {
             ObserveGroup(DataContext as FoldedDanmuRowViewModel);
         }

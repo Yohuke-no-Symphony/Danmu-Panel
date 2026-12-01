@@ -37,7 +37,7 @@ public sealed class EmoticonTextRecyclingTests
             Assert.False(text.HasAnnotations);
             Assert.All(originals, node =>
             {
-                Assert.Null(node.GetVisualRoot());
+                Assert.Null(node.GetPresentationSource());
                 Assert.Null(Assert.IsType<InlineUIContainer>(node.Parent).Parent);
             });
             host.DataContext = new { Content = "晚安", Annotations = pinyin.GetAnnotations("晚安") };
@@ -48,10 +48,10 @@ public sealed class EmoticonTextRecyclingTests
             Assert.Equal(new[] { 0, 1 }, restored.Select(node => node.Annotation.SourceStart));
             Assert.All(restored, node => Assert.Equal(node.Annotation.Pinyin, node.PronunciationText.Text));
             window.UpdateLayout();
-            Assert.All(restored, node => Assert.Same(window, node.GetVisualRoot()));
+            Assert.All(restored, node => Assert.Same(window, TopLevel.GetTopLevel(node)));
 
             host.Child = null;
-            Assert.All(restored, node => Assert.Null(node.GetVisualRoot()));
+            Assert.All(restored, node => Assert.Null(node.GetPresentationSource()));
             host.Child = text;
             window.UpdateLayout();
             Assert.Equal(restored, RubyNodes(text));

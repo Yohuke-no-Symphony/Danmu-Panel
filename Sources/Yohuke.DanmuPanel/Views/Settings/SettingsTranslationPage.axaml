@@ -34,7 +34,7 @@
                             </ComboBox>
                             <TextBox x:Name="TranslationCustomBaseUrl"
                                      Text="{Binding BaseUrl, Mode=TwoWay}"
-                                     Watermark="https://api.example.com/v1"
+                                     PlaceholderText="https://api.example.com/v1"
                                      IsVisible="{Binding IsCustomProvider}" />
                         </StackPanel>
                     </settings:SettingsRow>

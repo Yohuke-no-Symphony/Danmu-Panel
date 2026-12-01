@@ -4,7 +4,6 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Xunit;
-using Xunit.Abstractions;
 using Yohuke.DanmuPanel.Views.Components;
 
 namespace Yohuke.DanmuPanel.Tests.Windowing;

@@ -231,7 +231,7 @@ public sealed class MessageFeedCompactTests
             settings.Translation.DisplayMode = TranslationDisplayMode.TranslationOnly;
             await view.Model.RefreshAsync();
             await WaitUntilAsync(() => viewers[0].Offset.X == 0, window);
-            Assert.Null(marquees[0].GetVisualRoot());
+            Assert.Null(marquees[0].GetPresentationSource());
             Assert.Same(marquees[1], Assert.Single(VisibleBodyContents(FindRow(view, message.Id))));
             Assert.True(viewers[1].Offset.X > 0);
 
@@ -240,7 +240,7 @@ public sealed class MessageFeedCompactTests
             settings.CompactSuperChatWrap = true;
             await view.Model.RefreshAsync();
             await WaitUntilAsync(() => viewers.All(viewer => viewer.Offset.X == 0), window);
-            Assert.All(marquees, marquee => Assert.Null(marquee.GetVisualRoot()));
+            Assert.All(marquees, marquee => Assert.Null(marquee.GetPresentationSource()));
             Assert.All(VisibleBodyContents(FindRow(view, message.Id)), content => Assert.IsAssignableFrom<TextBlock>(content));
 
             settings.CompactDanmuWrap = false;

@@ -60,8 +60,8 @@ internal sealed class MessageFeedRow : Button
             this.Bind(UserNameRoleProperty, new Binding(nameof(MessageItemViewModel.UserNameRole)));
         }
         canCopy = kind is MessageKind.Danmu or MessageKind.SuperChat;
-        Gestures.SetIsHoldingEnabled(this, canCopy);
-        Gestures.SetIsHoldWithMouseEnabled(this, canCopy);
+        InputElement.SetIsHoldingEnabled(this, canCopy);
+        InputElement.SetIsHoldWithMouseEnabled(this, canCopy);
         Holding += OnHolding;
         if (kind != MessageKind.Danmu)
         {
@@ -133,7 +133,7 @@ internal sealed class MessageFeedRow : Button
         if (isCopyHoldEligible)
         {
             var delta = e.GetPosition(this) - copyPressPosition;
-            var tolerance = TopLevel.GetTopLevel(this)!.PlatformSettings!.GetTapSize(e.Pointer.Type);
+            var tolerance = Application.Current!.PlatformSettings!.GetTapSize(e.Pointer.Type);
             if (Math.Abs(delta.X) > tolerance.Width || Math.Abs(delta.Y) > tolerance.Height)
             {
                 isCopyHoldEligible = false;
@@ -209,7 +209,7 @@ internal sealed class MessageFeedRow : Button
 
     private void UpdatePingState()
     {
-        PseudoClasses.Set(":pinged", this.GetVisualRoot() is not null && IsEffectivelyVisible &&
+        PseudoClasses.Set(":pinged", this.IsAttachedToVisualTree() && IsEffectivelyVisible &&
             DataContext is MessageItemViewModel { IsPinged: true });
     }
 

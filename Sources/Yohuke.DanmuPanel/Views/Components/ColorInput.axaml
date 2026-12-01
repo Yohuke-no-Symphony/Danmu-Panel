@@ -22,7 +22,7 @@
             </Button>
             <TextBox Name="ColorHexInput" Grid.Column="1" MinWidth="110" MaxLength="9"
                      VerticalContentAlignment="Center" Text="{Binding #Root.Model.RawText, Mode=TwoWay}"
-                     Watermark="{Binding #Root.Model.Watermark}" />
+                     PlaceholderText="{Binding #Root.Model.Watermark}" />
             <Button Name="ResetColorButton" Grid.Column="2" Width="36" Classes="iconButton"
                     VerticalAlignment="Center" ToolTip.Tip="{Loc Key=Colors.ResetColor}"
                     AutomationProperties.Name="{Loc Key=Colors.ResetColor}" Command="{Binding #Root.Model.ResetCommand}">

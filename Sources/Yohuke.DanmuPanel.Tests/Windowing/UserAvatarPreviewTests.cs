@@ -380,7 +380,7 @@ public sealed class UserAvatarPreviewTests
 
     private static void AssertDisposed(Bitmap bitmap)
     {
-        Assert.Throws<NullReferenceException>(() => bitmap.PixelSize);
+        Assert.Throws<ObjectDisposedException>(() => bitmap.PixelSize);
     }
 
     private static async Task WaitUntilAsync(Func<bool> condition, Window window)

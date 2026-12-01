@@ -1,10 +1,23 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:chrome="using:Avalonia.Controls.Chrome"
         xmlns:dock="using:Dock.Avalonia.Controls"
         xmlns:dockCore="using:Dock.Model.Core"
         xmlns:layouts="using:Yohuke.DanmuPanel.Layouts">
     <Styles.Resources>
         <ResourceDictionary>
+            <ControlTheme x:Key="IntegratedWindowsDecorations" TargetType="chrome:WindowDrawnDecorations"
+                          BasedOn="{StaticResource {x:Type chrome:WindowDrawnDecorations}}">
+                <Style Selector="^ /template/ Panel#PART_TitleTextPanel">
+                    <Setter Property="Opacity" Value="0" />
+                </Style>
+                <Style Selector="^ /template/ Button#PART_FullScreenButton, ^ /template/ Button#PART_PopoverFullScreenButton">
+                    <Setter Property="IsVisible" Value="False" />
+                    <Setter Property="MaxWidth" Value="0" />
+                    <Setter Property="IsHitTestVisible" Value="False" />
+                    <Setter Property="Focusable" Value="False" />
+                </Style>
+            </ControlTheme>
             <x:Double x:Key="WorkbenchControlHeight">32</x:Double>
             <CornerRadius x:Key="WorkbenchPanelCornerRadius">10</CornerRadius>
             <CornerRadius x:Key="WorkbenchControlCornerRadius">6</CornerRadius>
@@ -118,6 +131,10 @@
             </ResourceDictionary.ThemeDictionaries>
         </ResourceDictionary>
     </Styles.Resources>
+
+    <Style Selector=":is(Window).integratedWindowsFrame">
+        <Setter Property="WindowDecorationsTheme" Value="{StaticResource IntegratedWindowsDecorations}" />
+    </Style>
     <StyleInclude Source="avares://Yohuke.DanmuPanel/Views/Styles/MainWindowStyles.axaml" />
 
     <Style Selector="Window">

@@ -263,7 +263,7 @@ public sealed class MessageCopyInteractionTests
             translation.SelectionStart = translation.Text!.IndexOf(link, StringComparison.Ordinal);
             translation.SelectionEnd = translation.SelectionStart + link.Length;
             translation.Focus();
-            var commandModifier = popupRoot.PlatformSettings!.HotkeyConfiguration.CommandModifiers == KeyModifiers.Meta
+            var commandModifier = Application.Current!.PlatformSettings!.HotkeyConfiguration.CommandModifiers == KeyModifiers.Meta
                 ? RawInputModifiers.Meta : RawInputModifiers.Control;
             popupRoot.KeyPress(Key.C, commandModifier, PhysicalKey.C, "c");
             popupRoot.KeyRelease(Key.C, RawInputModifiers.None, PhysicalKey.C, "c");
@@ -439,7 +439,7 @@ public sealed class MessageCopyInteractionTests
             list.ScrollIntoView(view.Model.ScrollingItems[^1]);
             Pump(window);
 
-            Assert.True(row.GetVisualRoot() is null || !ReferenceEquals(row.DataContext, source));
+            Assert.True(!row.IsAttachedToVisualTree() || !ReferenceEquals(row.DataContext, source));
             Assert.True(popup.IsOpen);
             Assert.Equal(source.Record.Content, original.Text);
             Assert.Equal("BV1xx411c7mD", original.SelectedText);
@@ -613,7 +613,7 @@ public sealed class MessageCopyInteractionTests
 
     private static async Task WaitForHoldAsync(Window window)
     {
-        await Task.Delay(window.PlatformSettings!.HoldWaitDuration + TimeSpan.FromMilliseconds(100));
+        await Task.Delay(Application.Current!.PlatformSettings!.HoldWaitDuration + TimeSpan.FromMilliseconds(100));
         Pump(window);
     }
 

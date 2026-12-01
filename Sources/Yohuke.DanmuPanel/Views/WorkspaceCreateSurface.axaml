@@ -6,7 +6,7 @@
                 <TextBlock x:Name="Heading" Text="{Binding Heading}" FontSize="26" FontWeight="SemiBold" HorizontalAlignment="Center" />
                 <TextBlock x:Name="Subtitle" Text="{Binding Subtitle}" Classes="muted" HorizontalAlignment="Center" TextWrapping="Wrap" />
             </StackPanel>
-            <TextBox Grid.Row="1" x:Name="WorkspaceNameInput" Text="{Binding Name, Mode=TwoWay}" Watermark="{Loc Key=Panel.Name}" />
+            <TextBox Grid.Row="1" x:Name="WorkspaceNameInput" Text="{Binding Name, Mode=TwoWay}" PlaceholderText="{Loc Key=Panel.Name}" />
             <TextBlock Grid.Row="2" x:Name="ErrorText" Text="{Binding Error}" TextWrapping="Wrap" Foreground="{DynamicResource AppErrorBrush}" />
             <Grid Grid.Row="3" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                 <Button x:Name="CancelButton" IsVisible="{Binding IsCreating}" Command="{Binding CancelCommand}" Grid.Column="1" Content="{Loc Key=Panel.Cancel}" />

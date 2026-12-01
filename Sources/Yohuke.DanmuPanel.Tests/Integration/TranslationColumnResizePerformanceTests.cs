@@ -16,7 +16,6 @@ using Yohuke.DanmuPanel.ViewModels;
 using Yohuke.DanmuPanel.Views;
 using Yohuke.DanmuPanel.Views.Components;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Yohuke.DanmuPanel.Tests.Integration;
 

@@ -1,11 +1,12 @@
 <Grid xmlns="https://github.com/avaloniaui"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:chrome="using:Avalonia.Controls.Chrome"
       xmlns:views="using:Yohuke.DanmuPanel.Views"
       x:Class="Yohuke.DanmuPanel.Views.ShellHeaderSurface"
       x:Name="Root" x:DataType="views:ShellHeaderSurface"
       ColumnDefinitions="Auto,Auto,*" Margin="12,0,8,0">
     <TextBlock Text="Danmu Panel" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
-    <Menu x:Name="WindowMenu" Grid.Column="1" Classes="workbenchMenu" VerticalAlignment="Center" />
-    <ContentPresenter Grid.Column="2" Content="{Binding RoomToolbar, ElementName=Root}"
+    <Menu chrome:WindowDecorationProperties.ElementRole="User" x:Name="WindowMenu" Grid.Column="1" Classes="workbenchMenu" VerticalAlignment="Center" />
+    <ContentPresenter chrome:WindowDecorationProperties.ElementRole="User" Grid.Column="2" Content="{Binding RoomToolbar, ElementName=Root}"
                       HorizontalAlignment="Center" VerticalAlignment="Center" />
 </Grid>

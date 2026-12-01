@@ -11,7 +11,7 @@ internal static class ControlCommandTestExtensions
     internal static void ExecuteBoundCommand(this Button button)
     {
         Execute(button.Command, button.CommandParameter);
-        if (button.GetVisualRoot() is Window window)
+        if (TopLevel.GetTopLevel(button) is Window window)
         {
             window.UpdateLayout();
         }

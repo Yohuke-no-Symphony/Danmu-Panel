@@ -8,7 +8,7 @@
         ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner">
     <Window.Styles>
-        <Style Selector="TextBox#SmsCodeInput /template/ TextBlock#PART_Watermark">
+        <Style Selector="TextBox#SmsCodeInput /template/ TextBlock#PART_Placeholder">
             <Setter Property="Foreground" Value="{DynamicResource AppMutedTextBrush}" />
             <Setter Property="Opacity" Value="1" />
         </Style>
@@ -87,7 +87,7 @@
                             IsVisible="{Binding IsChallengeStep}" Command="{Binding CompleteChallengeCommand}" />
                     <StackPanel IsVisible="{Binding IsCodeStep}" Spacing="14">
                         <TextBox x:Name="SmsCodeInput" Text="{Binding Code}" MaxLength="6" IsEnabled="{Binding !IsBusy}"
-                                 Watermark="{Loc Key=UI.BilibiliLoginWindow.SmsCode}"
+                                 PlaceholderText="{Loc Key=UI.BilibiliLoginWindow.SmsCode}"
                                  AutomationProperties.Name="{Loc Key=UI.BilibiliLoginWindow.SmsCode}" />
                         <Button Classes="primaryButton" IsDefault="True" HorizontalAlignment="Stretch"
                                 Content="{Loc Key=UI.BilibiliLoginWindow.SmsSignIn}" Command="{Binding CompleteSmsCommand}" />

@@ -53,8 +53,8 @@ public sealed class MessageFeedRowOwnershipTests
             Scroll(window, list);
             AssertOwners(list);
             Assert.InRange(children.OfType<MessageFeedRow>().Count(), 1, 64);
-            Assert.Contains(children.OfType<MessageFeedRow>(), row => row.GetVisualRoot() is null);
-            foreach (var row in children.OfType<MessageFeedRow>().Where(row => row.GetVisualRoot() is null))
+            Assert.Contains(children.OfType<MessageFeedRow>(), row => !row.IsAttachedToVisualTree());
+            foreach (var row in children.OfType<MessageFeedRow>().Where(row => !row.IsAttachedToVisualTree()))
             {
                 Assert.Null(row.DataContext);
             }
@@ -85,7 +85,7 @@ public sealed class MessageFeedRowOwnershipTests
             {
                 Assert.Null(row.Parent);
                 Assert.Null(row.DataContext);
-                Assert.Null(row.GetVisualRoot());
+                Assert.Null(row.GetPresentationSource());
             });
             foreach (var item in Source(20))
             {
@@ -137,7 +137,7 @@ public sealed class MessageFeedRowOwnershipTests
             {
                 Assert.Null(row.Parent);
                 Assert.Null(row.DataContext);
-                Assert.Null(row.GetVisualRoot());
+                Assert.Null(row.GetPresentationSource());
             });
             oldRows = ((ILogical)list).LogicalChildren.OfType<MessageFeedRow>().ToArray();
             var template = list.Template;
@@ -172,7 +172,7 @@ public sealed class MessageFeedRowOwnershipTests
             Assert.All(rows, row =>
             {
                 Assert.Same(list, row.Parent);
-                Assert.Null(row.GetVisualRoot());
+                Assert.Null(row.GetPresentationSource());
                 Assert.False(((ILogical)row).IsAttachedToLogicalTree);
             });
             window.Content = list;
@@ -262,7 +262,7 @@ public sealed class MessageFeedRowOwnershipTests
             Assert.Same(list, row.Parent);
             var host = Assert.IsType<MessageFeedRowHost>(row.GetVisualParent());
             Assert.Empty(((ILogical)host).LogicalChildren);
-            Assert.Same(row.GetVisualRoot(), host.GetVisualRoot());
+            Assert.Same(row.GetPresentationSource(), host.GetPresentationSource());
         }
         foreach (var container in list.GetRealizedContainers().OfType<MessageFeedListBoxItem>())
         {

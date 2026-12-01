@@ -69,7 +69,7 @@ internal sealed partial class DanmuFeedScrollController : IDisposable
         scrollViewer.AddHandler(InputElement.PointerWheelChangedEvent, OnPointerWheelChanged,
             RoutingStrategies.Tunnel, true);
         itemsControl.AddHandler(InputElement.KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel, true);
-        scrollViewer.AddHandler(Gestures.ScrollGestureEvent, OnScrollGesture,
+        scrollViewer.AddHandler(InputElement.ScrollGestureEvent, OnScrollGesture,
             RoutingStrategies.Bubble, true);
         scrollViewer.AddHandler(InputElement.PointerPressedEvent, OnPointerPressed, RoutingStrategies.Tunnel, true);
         scrollViewer.AddHandler(InputElement.PointerReleasedEvent, OnPointerReleased, RoutingStrategies.Tunnel, true);
@@ -195,7 +195,7 @@ internal sealed partial class DanmuFeedScrollController : IDisposable
     {
         Dispatcher.UIThread.VerifyAccess();
         if (isDisposed || items is null || isFollowingLatest || !scrollViewer.IsEffectivelyVisible ||
-            scrollViewer.GetVisualRoot() is null || scrollViewer.Viewport.Height <= 0)
+            !scrollViewer.IsAttachedToVisualTree() || scrollViewer.Viewport.Height <= 0)
         {
             return null;
         }
@@ -281,7 +281,7 @@ internal sealed partial class DanmuFeedScrollController : IDisposable
         scrollViewer.LayoutUpdated -= OnLayoutUpdated;
         scrollViewer.RemoveHandler(InputElement.PointerWheelChangedEvent, OnPointerWheelChanged);
         itemsControl.RemoveHandler(InputElement.KeyDownEvent, OnKeyDown);
-        scrollViewer.RemoveHandler(Gestures.ScrollGestureEvent, OnScrollGesture);
+        scrollViewer.RemoveHandler(InputElement.ScrollGestureEvent, OnScrollGesture);
         scrollViewer.RemoveHandler(InputElement.PointerPressedEvent, OnPointerPressed);
         scrollViewer.RemoveHandler(InputElement.PointerReleasedEvent, OnPointerReleased);
         scrollViewer.RemoveHandler(InputElement.PointerCaptureLostEvent, OnPointerCaptureLost);
@@ -812,7 +812,7 @@ internal sealed partial class DanmuFeedScrollController : IDisposable
         {
             return;
         }
-        if (!scrollViewer.IsEffectivelyVisible || scrollViewer.GetVisualRoot() is null)
+        if (!scrollViewer.IsEffectivelyVisible || !scrollViewer.IsAttachedToVisualTree())
         {
             isFollowPending = false;
             return;

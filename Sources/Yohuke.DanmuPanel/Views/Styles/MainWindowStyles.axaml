@@ -16,10 +16,6 @@
         <Setter Property="Background" Value="{DynamicResource AppBackgroundBrush}" />
     </Style>
 
-    <Style Selector="Grid.titleBar">
-        <Setter Property="Background" Value="{DynamicResource AppTitleBarBrush}" />
-    </Style>
-
     <Style Selector="Border.sidebar">
         <Setter Property="Background" Value="{DynamicResource AppSidebarBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}" />
@@ -205,9 +201,9 @@
                               HorizontalScrollBarVisibility="Disabled"
                               VerticalScrollBarVisibility="Auto">
                     <Panel>
-                        <TextBlock Name="PART_Watermark"
+                        <TextBlock Name="PART_Placeholder"
                                    Classes="muted"
-                                   Text="{TemplateBinding Watermark}"
+                                   Text="{TemplateBinding PlaceholderText}"
                                    TextAlignment="{TemplateBinding TextAlignment}"
                                    TextWrapping="{TemplateBinding TextWrapping}"
                                    HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"

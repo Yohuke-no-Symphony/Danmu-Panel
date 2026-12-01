@@ -143,7 +143,7 @@ public sealed class DanmuTranslationLayoutTests
             Assert.Same(item, Assert.Single(view.Model.Items));
             Assert.Same(row, FindRow(view, message.Id));
             Assert.Empty(body.GetVisualDescendants().OfType<ShimmerTextBlock>());
-            Assert.Null(placeholder.GetVisualRoot());
+            Assert.Null(placeholder.GetPresentationSource());
             Assert.False(placeholder.IsShimmering);
             if (mode == TranslationDisplayMode.Bilingual)
             {
@@ -339,7 +339,7 @@ public sealed class DanmuTranslationLayoutTests
             pinyin.Release.TrySetResult();
             await view.Model.WaitForPresentationAsync().WaitAsync(TimeSpan.FromSeconds(10));
             Pump(window);
-            Assert.Null(pending.GetVisualRoot());
+            Assert.Null(pending.GetPresentationSource());
             AssertInline(body);
             Assert.Same(item, Assert.Single(view.Model.Items));
             Assert.Same(row, FindRow(view, message.Id));

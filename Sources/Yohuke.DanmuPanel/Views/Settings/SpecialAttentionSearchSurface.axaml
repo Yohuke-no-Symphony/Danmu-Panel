@@ -16,7 +16,7 @@
             <Grid RowDefinitions="Auto,Auto,*" RowSpacing="12">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                     <TextBox x:Name="SpecialAttentionSearchInput" Text="{Binding SearchText}"
-                             Watermark="{Loc Key=SpecialAttention.SearchHint}" KeyDown="Search_OnKeyDown" />
+                             PlaceholderText="{Loc Key=SpecialAttention.SearchHint}" KeyDown="Search_OnKeyDown" />
                     <Button x:Name="SpecialAttentionSearchButton" Grid.Column="1"
                             Content="{Loc Key=Panel.Search}" Command="{Binding SearchCommand}" />
                 </Grid>
@@ -44,9 +44,9 @@
             <StackPanel Spacing="12">
                 <TextBlock Text="{Loc Key=SpecialAttention.ManualHelp}" Classes="muted" TextWrapping="Wrap" />
                 <Grid ColumnDefinitions="*,2*,Auto" ColumnSpacing="8">
-                    <TextBox x:Name="SpecialAttentionManualUid" Text="{Binding ManualUid}" Watermark="UID" />
+                    <TextBox x:Name="SpecialAttentionManualUid" Text="{Binding ManualUid}" PlaceholderText="UID" />
                     <TextBox x:Name="SpecialAttentionManualName" Grid.Column="1"
-                             Text="{Binding ManualDisplayName}" Watermark="{Loc Key=SpecialAttention.DisplayNameHint}" />
+                             Text="{Binding ManualDisplayName}" PlaceholderText="{Loc Key=SpecialAttention.DisplayNameHint}" />
                     <Button x:Name="AddSpecialAttentionManualUserButton" Grid.Column="2"
                             Content="{Loc Key=SpecialAttention.AddUser}" Command="{Binding AddManualUserCommand}" />
                 </Grid>

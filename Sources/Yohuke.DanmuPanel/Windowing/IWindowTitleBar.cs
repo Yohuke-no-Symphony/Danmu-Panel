@@ -7,5 +7,4 @@ internal interface IWindowTitleBar
 {
     Control View { get; }
     Thickness CaptionInsets { get; set; }
-    bool IsDragRegion(Point windowPoint);
 }

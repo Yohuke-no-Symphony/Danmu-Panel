@@ -45,7 +45,7 @@
             <Grid ColumnDefinitions="*,280" ColumnSpacing="14">
                 <TextBlock Text="{Loc Key=Colors.SchemeName}" TextWrapping="Wrap" VerticalAlignment="Center" />
                 <TextBox Name="ColorSchemeName" Grid.Column="1" HorizontalAlignment="Stretch"
-                         Watermark="{Loc Key=Colors.SchemeName}" Text="{Binding Model.SchemeName, Mode=TwoWay}" />
+                         PlaceholderText="{Loc Key=Colors.SchemeName}" Text="{Binding Model.SchemeName, Mode=TwoWay}" />
             </Grid>
             <TextBlock Name="ColorSchemeStatus" TextWrapping="Wrap" Text="{Binding Model.Status}"
                        IsVisible="{Binding Model.HasStatus}" />
