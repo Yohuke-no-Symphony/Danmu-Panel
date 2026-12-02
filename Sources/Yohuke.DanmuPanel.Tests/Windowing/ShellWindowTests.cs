@@ -153,6 +153,39 @@ public sealed class ShellWindowTests
         }
     }
 
+    /// <summary>macOS 标题栏保留确认框按内容定高，尺寸变化后取消按钮仍在客户区内。</summary>
+    [AvaloniaFact]
+    public void MacChromeKeepsConfirmationSizedToContent()
+    {
+        if (!OperatingSystem.IsMacOS())
+        {
+            Assert.Skip("需要 macOS 窗口装饰。");
+        }
+
+        var detail = string.Concat(Enumerable.Repeat("长房间名的清空确认说明", 20));
+        var dialog = new ConfirmationWindow("清空该面板", detail);
+        try
+        {
+            var frame = Assert.IsType<WindowFrameSurface>(dialog.Content);
+            using var chrome = new MacOsWindowChrome(dialog, frame.TitleBar);
+            Assert.Equal(SizeToContent.Height, dialog.SizeToContent);
+            dialog.Show();
+            Pump(dialog);
+            var initialHeight = dialog.ClientSize.Height;
+            dialog.Width = 360;
+            Pump(dialog);
+
+            Assert.True(dialog.ClientSize.Height > initialHeight);
+            var cancel = Assert.Single(dialog.GetVisualDescendants().OfType<Button>(), button => button.Name == "CancelDeleteButton");
+            var position = cancel.TranslatePoint(default, dialog)!.Value;
+            Assert.InRange(position.Y + cancel.Bounds.Height, cancel.Bounds.Height, dialog.ClientSize.Height);
+        }
+        finally
+        {
+            dialog.Close();
+        }
+    }
+
     /// <summary>原生红绿灯位置较高时，实际标题栏仍为监听和置顶按钮留出完整边框。</summary>
     [AvaloniaTheory]
     [InlineData(14, 18)]

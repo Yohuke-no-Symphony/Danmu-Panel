@@ -15,8 +15,8 @@ internal sealed class ImageCacheDirectory(string directoryPath)
         {
             await Task.Run(() =>
             {
-                var attributes = File.GetAttributes(DirectoryPath);
-                if ((attributes & FileAttributes.ReparsePoint) != 0)
+                var attributes = new DirectoryInfo(DirectoryPath).Attributes;
+                if (IsMissingOrLink(attributes))
                 {
                     return;
                 }
@@ -35,6 +35,11 @@ internal sealed class ImageCacheDirectory(string directoryPath)
             Interlocked.Increment(ref revision);
             mutationLock.Release();
         }
+    }
+
+    internal static bool IsMissingOrLink(FileAttributes attributes)
+    {
+        return attributes == (FileAttributes)(-1) || (attributes & FileAttributes.ReparsePoint) != 0;
     }
 
     internal static async Task<ReadOnlyMemory<byte>> ReadHeaderAsync(string path, CancellationToken cancellationToken)

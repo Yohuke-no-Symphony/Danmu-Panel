@@ -60,6 +60,42 @@ public sealed class AvatarCacheServiceTests
         Assert.Single(Directory.GetFiles(new AppDirectoryService(directory.Path).AvatarCacheDirectory));
     }
 
+    /// <summary>清理空目录也会作废在途头像，下一次加载可重新下载同一张图片。</summary>
+    [AvaloniaFact]
+    public async Task ClearingAnEmptyCacheRejectsAnOlderDownloadAndAllowsReload()
+    {
+        using var directory = new MessageStoreTestDirectory();
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = 0;
+        using var http = new HttpClient(new AvatarHttpHandler(async (_, token) =>
+        {
+            Interlocked.Increment(ref calls);
+            started.TrySetResult();
+            await release.Task.WaitAsync(token);
+            return ImageResponse();
+        }));
+        using var cache = new AvatarCacheService(new(directory.Path), http);
+        const string URL = "https://example.com/avatar.png";
+        var downloading = cache.DownloadAvatarAsync("123", URL, cancellationToken);
+        try
+        {
+            await started.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+            await cache.ClearCacheAsync();
+        }
+        finally
+        {
+            release.TrySetResult();
+        }
+
+        Assert.Empty(await downloading.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken));
+        Assert.False(Directory.Exists(cache.Cache.DirectoryPath));
+        var path = await cache.DownloadAvatarAsync("123", URL, cancellationToken);
+        Assert.Equal(PNG, await File.ReadAllBytesAsync(path, cancellationToken));
+        Assert.Equal(2, calls);
+    }
+
     /// <summary>大量不同用户完成下载后，不保留已经空闲的用户下载门。</summary>
     [AvaloniaFact]
     public async Task CompletedDistinctOwnersDoNotRetainDownloadGates()
@@ -231,19 +267,33 @@ public sealed class AvatarCacheServiceTests
         Assert.Equal(2, requests.Count);
     }
 
-    /// <summary>没有 UID 时通过房间资料补齐主播身份并缓存头像。</summary>
+    /// <summary>没有 UID 时通过房间资料补齐主播身份，清空缓存后可通过同一入口重新加载。</summary>
     [AvaloniaFact]
     public async Task RoomLookupResolvesMissingOwnerIdentity()
     {
         using var directory = new MessageStoreTestDirectory();
         using var http = new HttpClient(new AvatarHttpHandler((request, _) => Task.FromResult(
-            request.RequestUri!.Host == "example.com" ? ImageResponse() : JsonResponse(
-                """{"code":0,"data":{"room_info":{"uid":456},"anchor_info":{"base_info":{"uname":"主播","face":"https://example.com/avatar.png"}}}}"""))));
+            request.RequestUri!.AbsolutePath switch
+            {
+                "/x/web-interface/nav" => JsonResponse(
+                    """{"code":0,"data":{"wbi_img":{"img_url":"https://example.com/0123456789abcdef0123456789abcdef.png","sub_url":"https://example.com/fedcba9876543210fedcba9876543210.png"}}}"""),
+                "/xlive/web-room/v1/index/getInfoByRoom" => JsonResponse(
+                    """{"code":0,"data":{"room_info":{"uid":456},"anchor_info":{"base_info":{"uname":"主播","face":"https://example.com/avatar.png"}}}}"""),
+                "/avatar.png" => ImageResponse(),
+                _ => new HttpResponseMessage(HttpStatusCode.NotFound)
+            })));
         using var cache = new AvatarCacheService(new(directory.Path), http);
-        var result = await cache.GetRoomAvatarResultAsync("123");
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var result = await cache.GetRoomAvatarResultAsync("123", cancellationToken: cancellationToken);
         Assert.Equal("456", result.OwnerUid);
         Assert.True(File.Exists(result.AvatarPath));
         Assert.StartsWith("456-", Path.GetFileName(result.AvatarPath));
+
+        await cache.ClearCacheAsync();
+        Assert.False(File.Exists(result.AvatarPath));
+        var reloaded = await cache.GetRoomAvatarResultAsync("123", cancellationToken: cancellationToken);
+        Assert.Equal(result.AvatarPath, reloaded.AvatarPath);
+        Assert.Equal(PNG, await File.ReadAllBytesAsync(reloaded.AvatarPath, cancellationToken));
     }
 
     private static HttpResponseMessage ImageResponse()

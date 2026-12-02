@@ -15,7 +15,6 @@ internal sealed class MacOsWindowChrome : IWindowChrome
     private readonly Window window;
     private readonly IWindowTitleBar titleBar;
     private readonly double minimumTitleBarHeight;
-    private readonly WindowContentSizing contentSizing;
     private bool disposed;
     private bool refreshing;
     private bool refreshQueued;
@@ -32,12 +31,9 @@ internal sealed class MacOsWindowChrome : IWindowChrome
 
         window.ExtendClientAreaToDecorationsHint = true;
         window.ExtendClientAreaTitleBarHeightHint = titleBar.View.Height;
-        contentSizing = new(window, QueueRefresh, ResizeClient, () => window.ClientSize);
-        window.Opened += OnOpened;
+        window.Opened += OnPlatformLayoutChanged;
         window.PropertyChanged += OnWindowPropertyChanged;
-        window.ScalingChanged += OnScalingChanged;
-        window.LayoutUpdated += OnLayoutUpdated;
-        window.Resized += OnResized;
+        window.ScalingChanged += OnPlatformLayoutChanged;
         window.Closed += OnClosed;
         titleBar.View.PropertyChanged += OnTitleBarPropertyChanged;
         RefreshInsets();
@@ -50,7 +46,6 @@ internal sealed class MacOsWindowChrome : IWindowChrome
         WindowChrome.ValidateClientSize(size);
         window.Width = size.Width;
         window.Height = size.Height;
-        window.UpdateLayout();
     }
 
     /// <inheritdoc />
@@ -62,41 +57,16 @@ internal sealed class MacOsWindowChrome : IWindowChrome
         }
 
         disposed = true;
-        window.Opened -= OnOpened;
+        window.Opened -= OnPlatformLayoutChanged;
         window.PropertyChanged -= OnWindowPropertyChanged;
-        window.ScalingChanged -= OnScalingChanged;
-        window.LayoutUpdated -= OnLayoutUpdated;
-        window.Resized -= OnResized;
+        window.ScalingChanged -= OnPlatformLayoutChanged;
         window.Closed -= OnClosed;
         titleBar.View.PropertyChanged -= OnTitleBarPropertyChanged;
-        contentSizing.Dispose();
     }
 
-    private void OnOpened(object? sender, EventArgs e)
+    private void OnPlatformLayoutChanged(object? sender, EventArgs e)
     {
-        RefreshInsets();
-        window.UpdateLayout();
-        contentSizing.FitToContent();
         QueueRefresh();
-    }
-
-    private void OnScalingChanged(object? sender, EventArgs e)
-    {
-        contentSizing.InvalidateMeasure();
-        QueueRefresh();
-    }
-
-    private void OnLayoutUpdated(object? sender, EventArgs e)
-    {
-        if (contentSizing.CanFitToContent)
-        {
-            QueueRefresh();
-        }
-    }
-
-    private void OnResized(object? sender, WindowResizedEventArgs e)
-    {
-        contentSizing.OnResized(e.ClientSize, e.Reason);
     }
 
     private void OnClosed(object? sender, EventArgs e)
@@ -144,7 +114,11 @@ internal sealed class MacOsWindowChrome : IWindowChrome
                 ? controlHeight + 2 * CONTENT_EDGE_PADDING
                 : minimumTitleBarHeight;
             var height = MacOsCaptionGeometry.GetTitleBarHeight(Math.Max(minimumTitleBarHeight, minimumContentHeight), bounds);
-            titleBar.CaptionInsets = MacOsCaptionGeometry.GetCaptionInsets(bounds, height, minimumContentHeight);
+            var insets = MacOsCaptionGeometry.GetCaptionInsets(bounds, height, minimumContentHeight);
+            if (titleBar.CaptionInsets != insets)
+            {
+                titleBar.CaptionInsets = insets;
+            }
             if (!titleBar.View.Height.Equals(height))
             {
                 titleBar.View.Height = height;
@@ -181,7 +155,6 @@ internal sealed class MacOsWindowChrome : IWindowChrome
         {
             refreshQueued = false;
             RefreshInsets();
-            contentSizing.FitToContent();
         }, DispatcherPriority.Loaded);
     }
 }

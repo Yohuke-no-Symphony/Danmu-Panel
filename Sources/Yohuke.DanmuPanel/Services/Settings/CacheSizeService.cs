@@ -35,11 +35,12 @@ public sealed class CacheSizeService(AppDirectoryService directories)
             cancellationToken.ThrowIfCancellationRequested();
             try
             {
-                if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+                var directory = new DirectoryInfo(path);
+                if (ImageCacheDirectory.IsMissingOrLink(directory.Attributes))
                 {
                     continue;
                 }
-                foreach (var entry in new DirectoryInfo(path).EnumerateFileSystemInfos("*", options))
+                foreach (var entry in directory.EnumerateFileSystemInfos("*", options))
                 {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (entry is DirectoryInfo)
@@ -65,7 +66,7 @@ public sealed class CacheSizeService(AppDirectoryService directories)
         try
         {
             var file = new FileInfo(path);
-            return (file.Attributes & FileAttributes.ReparsePoint) == 0 ? file.Length : 0;
+            return ImageCacheDirectory.IsMissingOrLink(file.Attributes) ? 0 : file.Length;
         }
         catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
         {
