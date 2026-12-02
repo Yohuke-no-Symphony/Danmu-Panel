@@ -2,11 +2,14 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Yohuke.DanmuPanel.Layouts;
 using Yohuke.DanmuPanel.Views;
+using Yohuke.DanmuPanel.Views.Components;
 using Yohuke.DanmuPanel.Windowing;
 using Xunit;
 
@@ -150,6 +153,44 @@ public sealed class ShellWindowTests
         }
     }
 
+    /// <summary>原生红绿灯位置较高时，实际标题栏仍为监听和置顶按钮留出完整边框。</summary>
+    [AvaloniaTheory]
+    [InlineData(14, 18)]
+    [InlineData(19, 19)]
+    [InlineData(27, 27)]
+    public async Task MacCaptionLayoutKeepsTitleBarActionBordersVisible(double nativeCenter, double contentCenter)
+    {
+        var directory = CreateDirectory();
+        var toolbar = new WorkspaceToolbarSurface();
+        var shell = CreateShell(directory, toolbar);
+        try
+        {
+            await shell.InitializeLayoutAsync();
+            shell.Show();
+            var titleBar = Assert.Single(shell.GetVisualDescendants().OfType<WindowTitleBar>());
+            var caption = new Rect(10, nativeCenter - 7, 52, 14);
+            titleBar.Height = MacOsCaptionGeometry.GetTitleBarHeight(WindowTitleBar.DEFAULT_HEIGHT, caption);
+            titleBar.CaptionInsets = MacOsCaptionGeometry.GetCaptionInsets(caption, titleBar.Height, 36);
+            Pump(shell);
+
+            var listen = Assert.Single(toolbar.GetVisualDescendants().OfType<Button>());
+            var pin = Assert.IsType<WindowPinButton>(titleBar.RightContent);
+            foreach (var action in new[] { listen, pin })
+            {
+                var origin = action.TranslatePoint(default, titleBar)!.Value;
+                Assert.Equal(32, action.Bounds.Height);
+                Assert.InRange(origin.Y, 2, titleBar.Bounds.Height);
+                Assert.InRange(origin.Y + action.Bounds.Height, 0, titleBar.Bounds.Height - titleBar.CaptionInsets.Bottom - 2);
+                Assert.InRange(Math.Abs(origin.Y + action.Bounds.Height / 2 - contentCenter), 0, 0.5 / shell.RenderScaling);
+            }
+        }
+        finally
+        {
+            await shell.CloseAsync();
+            Directory.Delete(directory, true);
+        }
+    }
+
     private static string CreateDirectory()
     {
         var directory = Path.Combine(Path.GetTempPath(), "danmu-panel-shell-tests", Guid.NewGuid().ToString("N"));
@@ -157,10 +198,10 @@ public sealed class ShellWindowTests
         return directory;
     }
 
-    private static ShellWindow CreateShell(string directory)
+    private static ShellWindow CreateShell(string directory, Control? toolbar = null)
     {
         var panels = WorkbenchPanelIds.All.ToDictionary(id => id, id => (Control)new TextBlock { Text = id });
-        return new(panels, new Button { Content = "Listen" }, directory);
+        return new(panels, toolbar ?? new Button { Content = "Listen" }, directory);
     }
 
     private static void Pump(Window window)

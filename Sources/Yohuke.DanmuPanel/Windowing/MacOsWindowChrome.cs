@@ -10,6 +10,8 @@ namespace Yohuke.DanmuPanel.Windowing;
 [SupportedOSPlatform("macos")]
 internal sealed class MacOsWindowChrome : IWindowChrome
 {
+    private const double CONTENT_EDGE_PADDING = 2;
+
     private readonly Window window;
     private readonly IWindowTitleBar titleBar;
     private readonly double minimumTitleBarHeight;
@@ -130,14 +132,19 @@ internal sealed class MacOsWindowChrome : IWindowChrome
         refreshing = true;
         try
         {
+            MacOsCaptionButtons.EnsureToolbar(handle);
             var bounds = MacOsCaptionButtons.MeasureBounds(handle);
             if (bounds.Width <= 0 || bounds.Height <= 0)
             {
                 return;
             }
 
-            var height = MacOsCaptionGeometry.GetTitleBarHeight(minimumTitleBarHeight, bounds);
-            titleBar.CaptionInsets = MacOsCaptionGeometry.GetCaptionInsets(bounds, height);
+            var minimumContentHeight = titleBar.View.TryFindResource("WorkbenchControlHeight", out var value) &&
+                                       value is double controlHeight && double.IsFinite(controlHeight) && controlHeight > 0
+                ? controlHeight + 2 * CONTENT_EDGE_PADDING
+                : minimumTitleBarHeight;
+            var height = MacOsCaptionGeometry.GetTitleBarHeight(Math.Max(minimumTitleBarHeight, minimumContentHeight), bounds);
+            titleBar.CaptionInsets = MacOsCaptionGeometry.GetCaptionInsets(bounds, height, minimumContentHeight);
             if (!titleBar.View.Height.Equals(height))
             {
                 titleBar.View.Height = height;

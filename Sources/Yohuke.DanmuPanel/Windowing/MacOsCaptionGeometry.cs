@@ -34,18 +34,24 @@ internal static class MacOsCaptionGeometry
             : minimumHeight;
     }
 
-    internal static Thickness GetCaptionInsets(Rect bounds, double titleBarHeight)
+    internal static Thickness GetCaptionInsets(Rect bounds, double titleBarHeight, double minimumContentHeight)
     {
         if (!double.IsFinite(titleBarHeight) || titleBarHeight <= 0)
         {
             throw new ArgumentOutOfRangeException(nameof(titleBarHeight));
         }
 
+        if (!double.IsFinite(minimumContentHeight) || minimumContentHeight <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(minimumContentHeight));
+        }
+
         var centeredHeight = bounds.Center.Y * 2;
+        var contentHeight = Math.Max(centeredHeight, minimumContentHeight);
         return double.IsFinite(bounds.Width) && double.IsFinite(bounds.Height) &&
                bounds.Width > 0 && bounds.Height > 0 && double.IsFinite(bounds.Right) &&
                double.IsFinite(centeredHeight) && centeredHeight > 0
-            ? new(Math.Max(0, bounds.Right), 0, 0, Math.Max(0, titleBarHeight - centeredHeight))
+            ? new(Math.Max(0, bounds.Right), 0, 0, Math.Max(0, titleBarHeight - contentHeight))
             : default;
     }
 

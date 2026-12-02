@@ -9,6 +9,8 @@ internal static partial class MacOsCaptionButtons
 {
     private const string OBJC_LIBRARY = "/usr/lib/libobjc.A.dylib";
     private const nuint FULL_SCREEN_STYLE_MASK = 1 << 14;
+    private const nint TOOLBAR_STYLE_UNIFIED_COMPACT = 4;
+    private const nint TITLEBAR_SEPARATOR_NONE = 1;
     private static readonly nint standardButtonSelector = RegisterSelector("standardWindowButton:");
     private static readonly nint boundsSelector = RegisterSelector("bounds");
     private static readonly nint contentViewSelector = RegisterSelector("contentView");
@@ -17,10 +19,41 @@ internal static partial class MacOsCaptionButtons
     private static readonly nint flippedSelector = RegisterSelector("isFlipped");
     private static readonly nint hiddenSelector = RegisterSelector("isHiddenOrHasHiddenAncestor");
     private static readonly nint styleMaskSelector = RegisterSelector("styleMask");
+    private static readonly nint toolbarSelector = RegisterSelector("toolbar");
+    private static readonly nint setToolbarSelector = RegisterSelector("setToolbar:");
+    private static readonly nint setToolbarStyleSelector = RegisterSelector("setToolbarStyle:");
+    private static readonly nint setTitlebarSeparatorStyleSelector = RegisterSelector("setTitlebarSeparatorStyle:");
+    private static readonly nint newSelector = RegisterSelector("new");
+    private static readonly nint releaseSelector = RegisterSelector("release");
 
     internal static bool IsFullScreen(nint window)
     {
         return (GetStyleMask(window, styleMaskSelector) & FULL_SCREEN_STYLE_MASK) != 0;
+    }
+
+    internal static void EnsureToolbar(nint window)
+    {
+        if (!OperatingSystem.IsMacOSVersionAtLeast(11) || GetObject(window, toolbarSelector) != 0)
+        {
+            return;
+        }
+
+        var toolbar = GetObject(LookUpClass("NSToolbar"), newSelector);
+        if (toolbar == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            SetValue(window, setToolbarSelector, toolbar);
+            SetValue(window, setToolbarStyleSelector, TOOLBAR_STYLE_UNIFIED_COMPACT);
+            SetValue(window, setTitlebarSeparatorStyleSelector, TITLEBAR_SEPARATOR_NONE);
+        }
+        finally
+        {
+            Send(toolbar, releaseSelector);
+        }
     }
 
     internal static Rect MeasureBounds(nint window)
@@ -93,11 +126,20 @@ internal static partial class MacOsCaptionButtons
     [LibraryImport(OBJC_LIBRARY, EntryPoint = "sel_registerName", StringMarshalling = StringMarshalling.Utf8)]
     private static partial nint RegisterSelector(string name);
 
+    [LibraryImport(OBJC_LIBRARY, EntryPoint = "objc_lookUpClass", StringMarshalling = StringMarshalling.Utf8)]
+    private static partial nint LookUpClass(string name);
+
     [LibraryImport(OBJC_LIBRARY, EntryPoint = "objc_msgSend")]
     private static partial nint GetButton(nint receiver, nint selector, nint button);
 
     [LibraryImport(OBJC_LIBRARY, EntryPoint = "objc_msgSend")]
     private static partial nint GetObject(nint receiver, nint selector);
+
+    [LibraryImport(OBJC_LIBRARY, EntryPoint = "objc_msgSend")]
+    private static partial void Send(nint receiver, nint selector);
+
+    [LibraryImport(OBJC_LIBRARY, EntryPoint = "objc_msgSend")]
+    private static partial void SetValue(nint receiver, nint selector, nint value);
 
     [LibraryImport(OBJC_LIBRARY, EntryPoint = "objc_msgSend")]
     private static partial nuint GetStyleMask(nint receiver, nint selector);
