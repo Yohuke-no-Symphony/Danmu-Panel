@@ -10,6 +10,7 @@ using Xunit;
 using Yohuke.DanmuPanel.Models.Messages;
 using Yohuke.DanmuPanel.Services;
 using Yohuke.DanmuPanel.Services.Appearance;
+using Yohuke.DanmuPanel.Tests.Integration;
 using Yohuke.DanmuPanel.Tests.Messages;
 using Yohuke.DanmuPanel.ViewModels;
 using Yohuke.DanmuPanel.Views;
@@ -29,7 +30,9 @@ public sealed class FanMedalColorRenderingTests
     public async Task GuardMedalsUseFilledBackgroundsAndRefreshColors(bool compact, bool dark)
     {
         using var directory = new MessageStoreTestDirectory();
-        await using var runtime = new PanelRuntime(new(directory.Path), new());
+        var roomMedals = new ControlledRoomMedalService();
+        roomMedals.Cached["123"] = new(123, 0, 42, "粉丝牌");
+        await using var runtime = new PanelRuntime(new(directory.Path), new(), roomMedals: roomMedals);
         var settings = runtime.Configuration.Settings;
         settings.CompactDanmuDisplay = compact;
         for (var level = 0; level <= 3; level++)
@@ -37,11 +40,17 @@ public sealed class FanMedalColorRenderingTests
             var record = new MessageRecord
             {
                 Id = $"medal-{level}", RoomTabId = "room", RoomId = "123", Kind = MessageKind.Danmu,
-                UserName = $"观众{level}", Content = "粉丝牌底色", MedalName = "粉丝牌", MedalLevel = 20,
+                UserName = $"观众{level}", Content = $"粉丝牌底色 {level}", MedalName = "粉丝牌", MedalOwnerUid = 42, MedalLevel = 20,
                 MedalGuardLevel = level
             };
             await runtime.Messages.AppendAsync(record, settings.Reading);
         }
+        await runtime.Messages.AppendAsync(new()
+        {
+            Id = "foreign-medal", RoomTabId = "room", RoomId = "123", Kind = MessageKind.Danmu,
+            UserName = "外房观众", Content = "其他直播间的粉丝牌", MedalName = "外房牌", MedalOwnerUid = 99,
+            MedalLevel = 35, MedalGuardLevel = 1
+        }, settings.Reading);
         await runtime.Messages.AppendAsync(new()
         {
             Id = "without-medal", RoomTabId = "room", RoomId = "123", Kind = MessageKind.Danmu,
@@ -56,13 +65,13 @@ public sealed class FanMedalColorRenderingTests
         };
         try
         {
-            await view.Model.SelectRoomAsync(new() { Id = "room", RoomId = "123" });
+            await view.Model.SelectRoomAsync(new() { Id = "room", RoomId = "123", OwnerUid = "42" });
             window.Show();
             Pump(window);
             var badges = view.GetVisualDescendants().OfType<Border>()
                 .Where(border => border.Classes.Contains("danmuMedalBadge"))
                 .ToDictionary(border => Assert.IsType<MessageItemViewModel>(border.DataContext).Record.Id);
-            Assert.Equal(5, badges.Count);
+            Assert.Equal(6, badges.Count);
             Assert.Single(view.Model.PinnedItems);
             var ordinaryBackground = Assert.IsAssignableFrom<ISolidColorBrush>(badges["medal-0"].Background);
             var ordinaryForeground = Assert.IsAssignableFrom<ISolidColorBrush>(MedalTexts(badges["medal-0"])[0].Foreground);
@@ -81,6 +90,7 @@ public sealed class FanMedalColorRenderingTests
             {
                 AssertBadge(badges[$"medal-{level}"], color, "Black");
             }
+            AssertBadge(badges["foreign-medal"], expected[1], "Black");
             CaptureIfRequested(window, $"fan-medals-{(dark ? "dark" : "light")}-{(compact ? "compact" : "normal")}.png");
 
             settings.ColorScheme.Overrides["GuardGovernorBrush"] = "#224466";
@@ -142,6 +152,35 @@ public sealed class FanMedalColorRenderingTests
             {
                 AssertBadge(badges[$"medal-{level}"], color, "Black");
             }
+
+            settings.HideFanMedalName = true;
+            await runtime.ApplySettingsAsync();
+            await view.Model.RefreshAsync();
+            Pump(window);
+
+            for (var level = 0; level <= 3; level++)
+            {
+                var badge = badges[$"medal-{level}"];
+                Assert.True(badge.IsEffectivelyVisible);
+                Assert.Equal("20", Assert.Single(MedalTexts(badge), text => text.IsEffectivelyVisible).Text);
+                var expectedColor = level == 0 ? ordinaryBackground.Color : Color.Parse(expected[level]);
+                AssertColor(expectedColor, badge.Background);
+                AssertReadable(badge);
+            }
+            Assert.False(badges["foreign-medal"].IsEffectivelyVisible);
+            var zeroBadges = view.GetVisualDescendants().OfType<Border>()
+                .Where(border => border.Classes.Contains("danmuMedalPlaceholder") && border.IsEffectivelyVisible)
+                .ToDictionary(border => Assert.IsType<MessageItemViewModel>(border.DataContext).Record.Id);
+            Assert.Equal(new[] { "foreign-medal", "without-medal" }, zeroBadges.Keys.Order());
+            var zeroBackground = Assert.IsAssignableFrom<ISolidColorBrush>(placeholder.Background).Color;
+            foreach (var zero in zeroBadges.Values)
+            {
+                Assert.Equal("0", Assert.IsType<TextBlock>(zero.Child).Text);
+                Assert.Equal(0.5, zero.Opacity);
+                AssertColor(zeroBackground, zero.Background);
+                AssertReadable(zero);
+            }
+            CaptureIfRequested(window, $"fan-medals-level-only-{(dark ? "dark" : "light")}-{(compact ? "compact" : "normal")}.png");
         }
         finally
         {

@@ -19,7 +19,7 @@ public static class RoomMessageMapper
             ReplyUserNameColor = value.ReplyUserNameColor, ReplyIsMystery = value.ReplyIsMystery,
             RoomGuardLevel = value.RoomGuardLevel, IsRoomAdmin = value.IsRoomAdmin,
             IsHistory = history, MedalName = value.MedalName, MedalLevel = value.MedalLevel,
-            MedalGuardLevel = value.MedalGuardLevel,
+            MedalOwnerUid = value.MedalOwnerUid, MedalGuardLevel = value.MedalGuardLevel,
             Emoticons = value.Emoticons.Select(item => new MessageEmoticon { Text = item.Text, Url = item.Url }).ToArray()
         };
     }

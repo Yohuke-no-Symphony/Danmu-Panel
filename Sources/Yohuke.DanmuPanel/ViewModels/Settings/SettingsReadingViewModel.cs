@@ -13,6 +13,7 @@ public sealed partial class SettingsReadingViewModel : ObservableObject
     [ObservableProperty] private int giftResetPolicy;
     [ObservableProperty] private bool showUserAvatars;
     [ObservableProperty] private bool showFanMedals;
+    [ObservableProperty] private bool hideFanMedalName;
     [ObservableProperty] private bool hideEmoticonDanmu;
     [ObservableProperty] private bool danmuFoldingEnabled;
     [ObservableProperty] private decimal? danmuFoldingWindowSeconds;
@@ -59,6 +60,7 @@ public sealed partial class SettingsReadingViewModel : ObservableObject
         giftResetPolicy = (int)settings.Reading.GiftReadResetPolicy;
         showUserAvatars = settings.ShowUserAvatars;
         showFanMedals = settings.ShowFanMedals;
+        hideFanMedalName = settings.HideFanMedalName;
         hideEmoticonDanmu = settings.HideEmoticonDanmu;
         danmuFoldingEnabled = settings.DanmuFolding.Enabled;
         danmuFoldingWindowSeconds = settings.DanmuFolding.WindowSeconds;

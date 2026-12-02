@@ -5,7 +5,8 @@
         x:Class="Yohuke.DanmuPanel.Views.Components.FoldedDanmuRow" x:DataType="vm:FoldedDanmuRowViewModel"
         Classes="danmuFeedButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
     <components:MessageFeedColumnLayout Kind="Danmu" CanResize="False">
-        <Grid Classes="danmuMedalSlot" IsVisible="{Binding Representative.ShowFanMedals}" />
+        <Grid Classes="danmuMedalSlot" Classes.levelOnly="{Binding Representative.HideFanMedalName}"
+              IsVisible="{Binding Representative.ShowFanMedals}" />
         <Grid Grid.ColumnSpan="2" ColumnDefinitions="*,Auto" ColumnSpacing="6"
               HorizontalAlignment="Left" VerticalAlignment="Center">
             <ItemsControl ItemsSource="{Binding AvatarSenders}" IsVisible="{Binding Representative.ShowUserAvatars}"

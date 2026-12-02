@@ -1,5 +1,6 @@
 using System.Globalization;
 using Yohuke.DanmuPanel.Models.Messages;
+using Yohuke.DanmuPanel.Models.Workspace;
 using Yohuke.DanmuPanel.Services.Translation;
 
 namespace Yohuke.DanmuPanel.ViewModels;
@@ -22,6 +23,7 @@ internal sealed class MessageRowProjection
     internal bool CanShowContentPinyin { get; }
     internal string Medal { get; }
     internal string MedalName { get; }
+    internal int MedalLevel { get; }
     internal string Time { get; }
     internal string? Detail { get; }
     internal string Price { get; }
@@ -59,8 +61,18 @@ internal sealed class MessageRowProjection
             MessageKind.Gift => ContainsChinese(record.GiftName),
             _ => ContainsChinese(record.Content)
         });
-        Medal = record.MedalLevel > 0 ? string.Create(display.Culture, $"{record.MedalName} {record.MedalLevel}") : "";
-        MedalName = TrimMedalName(record.MedalName);
+        if (display.HideFanMedalName)
+        {
+            Medal = "";
+            MedalName = "";
+            MedalLevel = GetRoomMedalLevel(record, display.RoomMedal);
+        }
+        else
+        {
+            MedalLevel = record.MedalLevel;
+            MedalName = TrimMedalName(record.MedalName);
+            Medal = MedalLevel > 0 ? string.Create(display.Culture, $"{record.MedalName} {MedalLevel}") : "";
+        }
         Time = record.Time.ToLocalTime().ToString("HH:mm:ss", display.Culture);
         Detail = record.Kind switch
         {
@@ -86,6 +98,19 @@ internal sealed class MessageRowProjection
     private static bool ContainsChinese(string text)
     {
         return text.Any(character => character is >= '\u4E00' and <= '\u9FFF');
+    }
+
+    private static int GetRoomMedalLevel(MessageRecord record, RoomMedalInfo? roomMedal)
+    {
+        if (roomMedal is null || record.MedalLevel <= 0)
+        {
+            return 0;
+        }
+        var matches = record.MedalOwnerUid > 0
+            ? record.MedalOwnerUid == roomMedal.OwnerUid
+            : !string.IsNullOrWhiteSpace(roomMedal.MedalName) &&
+              string.Equals(record.MedalName, roomMedal.MedalName, StringComparison.Ordinal);
+        return matches ? record.MedalLevel : 0;
     }
 
     private static string TrimMedalName(string text)

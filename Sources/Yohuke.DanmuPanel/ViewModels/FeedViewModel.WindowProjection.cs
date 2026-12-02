@@ -11,7 +11,7 @@ public sealed partial class FeedViewModel
     private FeedProjectionContext CaptureProjectionContext()
     {
         var settings = runtime.Configuration.Settings;
-        var display = MessageDisplaySettings.Capture(settings, displaySettings, runtime.DanmuFilter);
+        var display = MessageDisplaySettings.Capture(settings, displaySettings, runtime.DanmuFilter, roomMedal);
         return new(display, display.DanmuFilter.StateVersion, SortOrder, settings.MessageRetentionCount,
             settings.HideEmoticonDanmu, settings.DanmuFolding, Volatile.Read(ref projectionOptionsRevision));
     }
@@ -25,7 +25,7 @@ public sealed partial class FeedViewModel
             context.SortOrder == settings.MessageSorting.GetOrder(kind, ReadFilter) &&
             context.RetentionCount == settings.MessageRetentionCount && context.HideEmoticonDanmu == settings.HideEmoticonDanmu &&
             (kind != MessageKind.Danmu || context.DanmuFolding == settings.DanmuFolding) &&
-            (!checkDisplay || ReferenceEquals(context.Display, MessageDisplaySettings.Capture(settings, context.Display, filter)));
+            (!checkDisplay || ReferenceEquals(context.Display, MessageDisplaySettings.Capture(settings, context.Display, filter, roomMedal)));
     }
 
     private bool WindowIsCurrent(int version, CancellationToken cancellationToken)

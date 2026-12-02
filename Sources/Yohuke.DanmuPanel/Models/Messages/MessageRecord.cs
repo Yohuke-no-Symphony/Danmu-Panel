@@ -48,6 +48,11 @@ public sealed record MessageRecord
     public string EmoticonUrl { get; init; } = "";
     public string MedalName { get; init; } = "";
     public int MedalLevel { get; init; }
+
+    /// <summary>所佩戴粉丝牌所属主播的 UID，旧记录或协议缺失时为 0。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public long MedalOwnerUid { get; init; }
+
     public int MedalGuardLevel { get; init; }
     public string MedalColor { get; init; } = "";
     public string MedalColorStart { get; init; } = "";

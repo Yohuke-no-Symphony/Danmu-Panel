@@ -6,7 +6,8 @@
         x:DataType="vm:MessageItemViewModel" Classes="messageEventSummary">
     <Grid>
         <components:MessageFeedColumnLayout x:Name="SummaryColumns" Kind="Danmu">
-            <Grid Classes="eventSummaryMedalSlot" IsVisible="{Binding ShowFanMedals}" />
+            <Grid Classes="eventSummaryMedalSlot" Classes.levelOnly="{Binding HideFanMedalName}"
+                  IsVisible="{Binding ShowFanMedals}" />
             <components:MessageIdentitySurface x:Name="SummaryIdentity" Grid.Column="0" Grid.ColumnSpan="2" />
             <Grid x:Name="SummaryDetail" Grid.Column="3">
                 <StackPanel Spacing="2" VerticalAlignment="Center">

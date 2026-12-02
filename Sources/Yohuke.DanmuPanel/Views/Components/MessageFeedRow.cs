@@ -217,7 +217,7 @@ internal sealed class MessageFeedRow : Button
     {
         isEventSummary = showSummary;
         Content = null;
-        var content = isFoldedDetail ? new MessageIdentitySurface() : Templates.Build(kind, showSummary);
+        var content = isFoldedDetail ? Templates.BuildFoldedDetail() : Templates.Build(kind, showSummary);
         if (content is MessageEventSummarySurface summary)
         {
             summary.SetServices(avatars, bitmapCache);

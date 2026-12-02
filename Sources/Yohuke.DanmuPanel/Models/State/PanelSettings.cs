@@ -58,6 +58,9 @@ public sealed class PanelSettings
     /// <summary>在弹幕中显示粉丝牌及无粉丝牌占位，旧配置默认开启。</summary>
     public bool ShowFanMedals { get; set; } = true;
 
+    /// <summary>在弹幕中只显示当前房间的粉丝牌等级，其他粉丝牌和无牌显示 0。</summary>
+    public bool HideFanMedalName { get; set; }
+
     /// <summary>为四类消息启用 Neo 紧凑显示，旧配置默认启用。</summary>
     public bool CompactDanmuDisplay { get; set; } = true;
 

@@ -169,8 +169,10 @@ public sealed class DanmuFoldingFeedTests
     }
 
     /// <summary>明细呈现带拼音的身份，实时同步并支持原消息操作。</summary>
-    [AvaloniaFact]
-    public async Task DetailsUpdateInPlaceAndKeepOriginalMessageActions()
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DetailsUpdateInPlaceAndKeepOriginalMessageActions(bool hideMedalName)
     {
         using var directory = new MessageStoreTestDirectory();
         var first = Message(1, 0);
@@ -181,6 +183,7 @@ public sealed class DanmuFoldingFeedTests
         var settings = CreateSettings();
         settings.CompactDanmuDisplay = false;
         settings.ShowUserPinyin = true;
+        settings.HideFanMedalName = hideMedalName;
         settings.SpecialAttention.Users.Add(new() { UserUid = fourth.UserUid, DisplayName = fourth.UserName });
         await using var runtime = new PanelRuntime(new(directory.Path), new() { Settings = settings });
         await runtime.Messages.AppendBatchAsync([first, second, third], settings.Reading);
@@ -268,6 +271,83 @@ public sealed class DanmuFoldingFeedTests
         finally
         {
             view.CopyPopup?.Hide();
+            view.FoldedDetailsPopup?.Hide();
+            view.Model.Dispose();
+            window.Close();
+        }
+    }
+
+    /// <summary>展开的成员在等级模式中共用真实行的徽章、字号和房间归属，切换后保留身份控件。</summary>
+    [AvaloniaFact]
+    public async Task OpenDetailsSwitchBetweenIdentityAndRoomMedalLevel()
+    {
+        using var directory = new MessageStoreTestDirectory();
+        var settings = CreateSettings();
+        settings.MessageTextScale = 1.5;
+        var roomMedals = new ControlledRoomMedalService();
+        roomMedals.Cached["123"] = new(123, 0, 42, "本房牌");
+        await using var runtime = new PanelRuntime(new(directory.Path), new() { Settings = settings }, roomMedals: roomMedals);
+        var members = new[]
+        {
+            Message(1, 0) with { RoomId = "123", MedalName = "本房牌", MedalLevel = 120, MedalOwnerUid = 42 },
+            Message(2, 1000) with { RoomId = "123", MedalName = "外房牌", MedalLevel = 35, MedalOwnerUid = 99 },
+            Message(3, 2000) with { RoomId = "123" }
+        };
+        await runtime.Messages.AppendBatchAsync(members, settings.Reading);
+        var view = new MessageFeedView(runtime, MessageKind.Danmu, exception => throw exception);
+        var window = new Window { Width = 600, Height = 400, Content = view };
+        try
+        {
+            await view.Model.SelectRoomAsync(new() { Id = "room", RoomId = "123", OwnerUid = "42" });
+            window.Show();
+            Pump(window);
+            var folded = Assert.Single(view.GetVisualDescendants().OfType<FoldedDanmuRow>());
+            folded.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await SettleAsync(window);
+            var details = Assert.IsType<FoldedDanmuDetailsPopup>(view.FoldedDetailsPopup);
+            var identities = members.Select(member =>
+                Assert.IsType<MessageIdentitySurface>(FindDetailRow(details, member.Id).Content)).ToArray();
+            Assert.All(identities, identity => Assert.Empty(identity.GetVisualDescendants().OfType<MessageMedalSurface>()));
+
+            await ApplyModeAsync(true, true);
+            var summarySlot = Assert.Single(folded.GetVisualDescendants().OfType<Grid>(), grid => grid.Classes.Contains("danmuMedalSlot"));
+            Assert.Equal(40, summarySlot.Bounds.Width);
+            for (var index = 0; index < identities.Length; index++)
+            {
+                var identity = identities[index];
+                var medal = Assert.Single(identity.GetVisualDescendants().OfType<MessageMedalSurface>());
+                var frame = Assert.Single(medal.GetVisualDescendants().OfType<Border>(), border => border.IsEffectivelyVisible);
+                Assert.Contains(index == 0 ? "danmuMedalBadge" : "danmuMedalPlaceholder", frame.Classes);
+                var level = Assert.Single(frame.GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible);
+                Assert.Equal(index == 0 ? "120" : "0", level.Text);
+                Assert.Equal(summarySlot.Bounds.Width, medal.Bounds.Width);
+                Assert.Equal(11 * settings.MessageTextScale, level.FontSize);
+                var name = Assert.Single(identity.GetVisualDescendants().OfType<EmoticonTextBlock>());
+                Assert.True(medal.TranslatePoint(new(medal.Bounds.Width, 0), identity)!.Value.X <= name.TranslatePoint(default, identity)!.Value.X);
+                Assert.DoesNotContain(identity.GetVisualDescendants().OfType<TextBlock>(),
+                    text => text.Classes.Contains("danmuFeedMeta") && text.IsEffectivelyVisible);
+                Assert.Empty(identity.GetVisualDescendants().OfType<MessageBodyPanel>());
+            }
+
+            await ApplyModeAsync(false, true);
+            Assert.All(identities, identity => Assert.Empty(identity.GetVisualDescendants().OfType<MessageMedalSurface>()));
+            await ApplyModeAsync(true, false);
+            Assert.All(identities, identity => Assert.Empty(identity.GetVisualDescendants().OfType<MessageMedalSurface>()));
+
+            async Task ApplyModeAsync(bool show, bool hideName)
+            {
+                settings.ShowFanMedals = show;
+                settings.HideFanMedalName = hideName;
+                await runtime.ApplySettingsAsync();
+                await view.Model.RefreshAsync();
+                await SettleAsync(window);
+                Assert.Same(details, view.FoldedDetailsPopup);
+                Assert.True(details.IsOpen);
+                Assert.Equal(identities, members.Select(member => FindDetailRow(details, member.Id).Content));
+            }
+        }
+        finally
+        {
             view.FoldedDetailsPopup?.Hide();
             view.Model.Dispose();
             window.Close();

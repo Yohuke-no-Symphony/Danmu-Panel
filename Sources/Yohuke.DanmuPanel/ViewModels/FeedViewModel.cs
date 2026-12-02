@@ -47,6 +47,7 @@ public sealed partial class FeedViewModel : ObservableObject, IDisposable
     private bool isCompactSuperChatWrap;
     private bool showUserAvatars;
     private bool showFanMedals;
+    private bool hideFanMedalName;
     private double messageTextScale = 1;
     private MessageDisplaySettings? displaySettings;
     private readonly HashSet<string> translationRequested = new();
@@ -98,6 +99,8 @@ public sealed partial class FeedViewModel : ObservableObject, IDisposable
     public bool ShowUserAvatars => showUserAvatars;
     /// <summary>历史加载占位与真实弹幕共用的粉丝牌显示偏好。</summary>
     public bool ShowFanMedals => showFanMedals;
+    /// <summary>是否使用仅容纳本房粉丝牌等级的窄列。</summary>
+    public bool HideFanMedalName => hideFanMedalName;
 
     /// <summary>连接一个独立消息类型的列表。</summary>
     public FeedViewModel(PanelRuntime runtime, MessageKind kind)
@@ -128,6 +131,7 @@ public sealed partial class FeedViewModel : ObservableObject, IDisposable
         {
             return;
         }
+        ClearRoomMedalLookup();
         Volatile.Write(ref room, selected);
         OnPropertyChanged(nameof(SelectedRoom));
         OnPropertyChanged(nameof(HasSelectedRoom));
@@ -434,6 +438,8 @@ public sealed partial class FeedViewModel : ObservableObject, IDisposable
         SetProperty(ref messageTextScale, settings.MessageTextScale, nameof(MessageTextScale));
         SetProperty(ref showUserAvatars, settings.ShowUserAvatars, nameof(ShowUserAvatars));
         SetProperty(ref showFanMedals, settings.ShowFanMedals, nameof(ShowFanMedals));
+        SetProperty(ref hideFanMedalName, settings.HideFanMedalName, nameof(HideFanMedalName));
+        UpdateRoomMedalLookup();
     }
 
     /// <inheritdoc/>
@@ -444,6 +450,7 @@ public sealed partial class FeedViewModel : ObservableObject, IDisposable
             return;
         }
         Volatile.Write(ref disposed, true);
+        ClearRoomMedalLookup();
         ReadVisibleAnchor = null;
         IsVisibleForPresentation = null;
         IsLoadingHistory = false;

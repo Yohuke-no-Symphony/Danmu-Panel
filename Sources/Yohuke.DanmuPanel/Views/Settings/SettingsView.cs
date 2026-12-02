@@ -376,6 +376,7 @@ public sealed class SettingsView : UserControl
             MessageRetentionCount = (int)retentionCount,
             ShowUserAvatars = reading.ShowUserAvatars,
             ShowFanMedals = reading.ShowFanMedals,
+            HideFanMedalName = reading.HideFanMedalName,
             CompactDanmuDisplay = reading.CompactDisplay,
             CompactDanmuWrap = reading.CompactDanmuWrap,
             CompactSuperChatWrap = reading.CompactSuperChatWrap,

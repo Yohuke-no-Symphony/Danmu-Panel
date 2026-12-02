@@ -152,7 +152,8 @@ public sealed partial class MessageFeedView : UserControl, IWorkbenchHeaderActio
                 UpdateColumnRatio();
                 scroll?.NotifyLayoutChanged();
             }
-            else if (args.PropertyName is nameof(FeedViewModel.IsCompactMessageWrap) or nameof(FeedViewModel.IsCompactSuperChatWrap))
+            else if (args.PropertyName is nameof(FeedViewModel.IsCompactMessageWrap) or nameof(FeedViewModel.IsCompactSuperChatWrap)
+                     or nameof(FeedViewModel.HideFanMedalName))
             {
                 scroll?.NotifyLayoutChanged();
             }
@@ -329,7 +330,9 @@ public sealed partial class MessageFeedView : UserControl, IWorkbenchHeaderActio
         Resources["MessageFontSizeMetadata"] = 11 * scale;
         Resources["MessageFontSizePinyin"] = 10 * scale;
         Resources["MessageMedalSlotWidth"] = 66 * scale;
-        Resources["MessageMedalLevelWidth"] = 20 * scale;
+        var medalLevelWidth = 20 * scale;
+        Resources["MessageMedalLevelWidth"] = medalLevelWidth;
+        Resources["MessageMedalLevelSlotWidth"] = medalLevelWidth + 10;
         Resources["MessagePinBadgeSize"] = 14 * scale;
         Resources["MessageUserAvatarSize"] = 20 * scale;
         Resources["MessageUserAvatarCompactSize"] = 16 * scale;

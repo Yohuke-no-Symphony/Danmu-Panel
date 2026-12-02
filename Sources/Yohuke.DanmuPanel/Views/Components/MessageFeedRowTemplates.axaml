@@ -24,6 +24,15 @@
             </Canvas>
         </Grid>
     </DataTemplate>
+    <DataTemplate x:Key="FoldedDetailMedal" x:DataType="vm:MessageItemViewModel">
+        <components:MessageTemplateHost DockPanel.Dock="Left" IsContentActive="{Binding ShowRoomMedalLevel}">
+            <components:MessageTemplateHost.StandardTemplate>
+                <DataTemplate x:DataType="vm:MessageItemViewModel">
+                    <components:MessageMedalSurface />
+                </DataTemplate>
+            </components:MessageTemplateHost.StandardTemplate>
+        </components:MessageTemplateHost>
+    </DataTemplate>
     <DataTemplate x:Key="DanmuSummary" x:DataType="vm:MessageItemViewModel">
         <components:MessageEventSummarySurface />
     </DataTemplate>

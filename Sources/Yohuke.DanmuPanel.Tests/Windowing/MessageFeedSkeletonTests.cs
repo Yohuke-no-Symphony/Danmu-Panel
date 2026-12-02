@@ -54,6 +54,7 @@ public sealed class MessageFeedSkeletonTests
         surface.Resources["MessageFontSizeCompact"] = 12 * scale;
         surface.Resources["MessageFontSizeMetadata"] = 11 * scale;
         surface.Resources["MessageMedalSlotWidth"] = 66 * scale;
+        surface.Resources["MessageMedalLevelSlotWidth"] = 20 * scale + 10;
         surface.Resources["MessageMedalLevelWidth"] = 20 * scale;
         var window = new Window { Width = 640, Height = 360, Content = surface };
         try
@@ -89,6 +90,16 @@ public sealed class MessageFeedSkeletonTests
             using var preview = window.CaptureRenderedFrame();
             preview!.Save(Path.Combine(previewDirectory,
                 $"history-loading-{(compact ? "compact" : "normal")}-{scale * 100:0}.png"));
+
+            configuration.Settings.HideFanMedalName = true;
+            message.Update(message.Record, configuration.Settings);
+            await model.RefreshAsync();
+            Pump(window);
+
+            Assert.Equal(20 * scale + 10, realMedal.Bounds.Width);
+            Assert.Equal(realMedal.Bounds.Width, skeletonMedal.Bounds.Width);
+            Assert.InRange(Math.Abs(realBody.TranslatePoint(default, list)!.Value.X -
+                skeletonBody.TranslatePoint(default, list)!.Value.X), 0, 1);
 
             configuration.Settings.ShowFanMedals = false;
             message.Update(message.Record, configuration.Settings);

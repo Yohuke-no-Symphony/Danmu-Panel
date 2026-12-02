@@ -3,11 +3,14 @@
       xmlns:vm="using:Yohuke.DanmuPanel.ViewModels"
       xmlns:components="using:Yohuke.DanmuPanel.Views.Components"
       x:Class="Yohuke.DanmuPanel.Views.Components.MessageMedalSurface"
-      x:DataType="vm:MessageItemViewModel" Classes="danmuMedalSlot" IsVisible="{Binding ShowFanMedals}">
+      x:DataType="vm:MessageItemViewModel" Classes="danmuMedalSlot"
+      Classes.levelOnly="{Binding HideFanMedalName}" IsVisible="{Binding ShowFanMedals}">
     <components:AdaptiveForegroundBorder x:Name="MedalFrame" Classes="danmuMedalBadge"
-        PreferredForeground="{DynamicResource MedalTextBrush}" IsVisible="{Binding HasMedal}" ToolTip.Tip="{Binding Medal}">
-        <Grid ColumnDefinitions="*,Auto" Classes="danmuMedalLayout">
+        PreferredForeground="{DynamicResource MedalTextBrush}" IsVisible="{Binding HasMedal}"
+        ToolTip.Tip="{Binding Medal}" ToolTip.ServiceEnabled="{Binding !HideFanMedalName}">
+        <Grid ColumnDefinitions="*,Auto">
             <TextBlock Classes="danmuMedalText" Text="{Binding MedalName}" TextTrimming="CharacterEllipsis"
+                       Margin="0,0,2,0" IsVisible="{Binding !HideFanMedalName}"
                        Foreground="{Binding #MedalFrame.Foreground}" />
             <TextBlock Grid.Column="1" Classes="danmuMedalText danmuMedalLevel" Text="{Binding MedalLevel}"
                        TextTrimming="CharacterEllipsis" Foreground="{Binding #MedalFrame.Foreground}" />
@@ -15,7 +18,7 @@
     </components:AdaptiveForegroundBorder>
     <components:AdaptiveForegroundBorder x:Name="PlaceholderFrame" Classes="danmuMedalPlaceholder"
         PreferredForeground="{DynamicResource AppMutedTextBrush}" IsVisible="{Binding !HasMedal}">
-        <TextBlock Classes="danmuMedalText danmuMedalPlaceholder" Text="{Loc Key=Panel.NoMedal}"
+        <TextBlock Classes="danmuMedalText danmuMedalPlaceholder"
                    Foreground="{Binding #PlaceholderFrame.Foreground}" />
     </components:AdaptiveForegroundBorder>
 </Grid>

@@ -1,4 +1,5 @@
 using System;
+using System.Text.Json;
 using Xunit;
 using Yohuke.DanmuCore.Apis.Models.Bilibili;
 using Yohuke.DanmuPanel.Models.Messages;
@@ -55,7 +56,7 @@ public sealed class RoomMessageMapperTests
         {
             RoomId = "123", MessageId = "message", Timestamp = 1700000000, Uid = 88,
             UserName = "viewer", Content = "你好[笑]", MedalName = "粉丝牌", MedalLevel = 20, MedalGuardLevel = 3,
-            RoomGuardLevel = 2, IsRoomAdmin = true,
+            MedalOwnerUid = 3546569288714792L, RoomGuardLevel = 2, IsRoomAdmin = true,
             Emoticons = [new() { Text = "[笑]", Url = "https://example.invalid/emoticon.png" }]
         };
         var record = RoomMessageMapper.Map(source, "tab", 9, true);
@@ -69,8 +70,23 @@ public sealed class RoomMessageMapperTests
         Assert.Equal(source.MedalName, record.MedalName);
         Assert.Equal(source.MedalLevel, record.MedalLevel);
         Assert.Equal(source.MedalGuardLevel, record.MedalGuardLevel);
+        Assert.Equal(source.MedalOwnerUid, record.MedalOwnerUid);
+        var restored = JsonSerializer.Deserialize<MessageRecord>(JsonSerializer.Serialize(record));
+        Assert.Equal(source.MedalOwnerUid, restored!.MedalOwnerUid);
         Assert.Equal(source.RoomGuardLevel, record.RoomGuardLevel);
         Assert.True(record.IsRoomAdmin);
+    }
+
+    /// <summary>旧版本保存的消息可以继续读取，未记录的粉丝牌归属为未知。</summary>
+    [Fact]
+    public void OldMedalPayloadRetainsNameAndLevelWithUnknownOwner()
+    {
+        var record = JsonSerializer.Deserialize<MessageRecord>("""{"MedalName":"旧牌","MedalLevel":16}""");
+
+        Assert.NotNull(record);
+        Assert.Equal("旧牌", record.MedalName);
+        Assert.Equal(16, record.MedalLevel);
+        Assert.Equal(0, record.MedalOwnerUid);
     }
 
     /// <summary>礼物价格从千分元转为元，连击 ID 与累计量独立保留。</summary>

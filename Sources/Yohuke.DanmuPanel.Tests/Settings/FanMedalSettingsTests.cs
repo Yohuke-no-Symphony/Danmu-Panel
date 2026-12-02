@@ -23,36 +23,43 @@ public sealed class FanMedalSettingsTests
         using var directory = new MessageStoreTestDirectory();
         var store = new ConfigurationService(directory.Path);
         File.WriteAllText(Path.Combine(directory.Path, "settings.json"), """{"Settings":{}}""");
-        Assert.True(store.Load().Settings.ShowFanMedals);
+        var restored = store.Load().Settings;
+        Assert.True(restored.ShowFanMedals);
+        Assert.False(restored.HideFanMedalName);
         await using var stream = new MemoryStream(Encoding.UTF8.GetBytes(
             """{"Format":"Yohuke.DanmuPanel.Settings","Version":1,"Settings":{}}"""));
 
         var imported = await new SettingsShareService().ImportAsync(stream);
 
         Assert.True(imported.ShowFanMedals);
+        Assert.False(imported.HideFanMedalName);
     }
 
     /// <summary>粉丝牌偏好经磁盘恢复及分享导入后仍可覆盖相反的目标设置。</summary>
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task PreferenceSurvivesReloadSharingAndApplying(bool shown)
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task PreferenceSurvivesReloadSharingAndApplying(bool shown, bool hideName)
     {
         using var directory = new MessageStoreTestDirectory();
         var store = new ConfigurationService(directory.Path);
-        await store.SaveAsync(new() { Settings = new() { ShowFanMedals = shown } });
+        await store.SaveAsync(new() { Settings = new() { ShowFanMedals = shown, HideFanMedalName = hideName } });
         var restored = store.Load().Settings;
         Assert.Equal(shown, restored.ShowFanMedals);
+        Assert.Equal(hideName, restored.HideFanMedalName);
         var sharing = new SettingsShareService();
         await using var stream = new MemoryStream();
         await sharing.ExportAsync(restored, stream);
         stream.Position = 0;
         var imported = await sharing.ImportAsync(stream);
-        var target = new PanelSettings { ShowFanMedals = !shown };
+        var target = new PanelSettings { ShowFanMedals = !shown, HideFanMedalName = !hideName };
 
         sharing.ApplyTo(target, imported);
 
         Assert.Equal(shown, target.ShowFanMedals);
+        Assert.Equal(hideName, target.HideFanMedalName);
     }
 
     /// <summary>粉丝牌开关独立于紧凑显示，只有保存后才改变运行配置和磁盘配置。</summary>
@@ -64,7 +71,7 @@ public sealed class FanMedalSettingsTests
         using var directory = new MessageStoreTestDirectory();
         await using var runtime = new PanelRuntime(new(directory.Path), new()
         {
-            Settings = new() { ShowFanMedals = initiallyShown, CompactDanmuDisplay = false }
+            Settings = new() { ShowFanMedals = initiallyShown, HideFanMedalName = !initiallyShown, CompactDanmuDisplay = false }
         });
         await runtime.ConfigurationStore.SaveAsync(runtime.Configuration);
         var view = new SettingsView(runtime, new TextBlock());
@@ -79,18 +86,34 @@ public sealed class FanMedalSettingsTests
 
             var check = Assert.Single(view.GetVisualDescendants().OfType<CheckBox>(),
                 value => value.Name == "ShowFanMedalsCheckBox");
+            var hideName = Assert.Single(view.GetVisualDescendants().OfType<CheckBox>(),
+                value => value.Name == "HideFanMedalNameCheckBox");
 
             Assert.Equal(initiallyShown, check.IsChecked);
             Assert.True(check.IsEnabled);
             Assert.True(check.IsEffectivelyVisible);
+            Assert.Equal(!initiallyShown, hideName.IsChecked);
+            Assert.Equal(initiallyShown, hideName.IsEnabled);
 
+            check.IsChecked = true;
+            hideName.IsChecked = initiallyShown;
+            check.IsChecked = false;
+            Assert.False(hideName.IsEnabled);
+            Assert.Equal(initiallyShown, hideName.IsChecked);
             check.IsChecked = !initiallyShown;
+            Assert.Equal(!initiallyShown, hideName.IsEnabled);
 
             Assert.Equal(initiallyShown, runtime.Configuration.Settings.ShowFanMedals);
-            Assert.Equal(initiallyShown, runtime.ConfigurationStore.Load().Settings.ShowFanMedals);
+            Assert.Equal(!initiallyShown, runtime.Configuration.Settings.HideFanMedalName);
+            var existing = runtime.ConfigurationStore.Load().Settings;
+            Assert.Equal(initiallyShown, existing.ShowFanMedals);
+            Assert.Equal(!initiallyShown, existing.HideFanMedalName);
             Assert.True(await view.SaveAsync());
             Assert.Equal(!initiallyShown, runtime.Configuration.Settings.ShowFanMedals);
-            Assert.Equal(!initiallyShown, runtime.ConfigurationStore.Load().Settings.ShowFanMedals);
+            Assert.Equal(initiallyShown, runtime.Configuration.Settings.HideFanMedalName);
+            var saved = runtime.ConfigurationStore.Load().Settings;
+            Assert.Equal(!initiallyShown, saved.ShowFanMedals);
+            Assert.Equal(initiallyShown, saved.HideFanMedalName);
         }
         finally
         {

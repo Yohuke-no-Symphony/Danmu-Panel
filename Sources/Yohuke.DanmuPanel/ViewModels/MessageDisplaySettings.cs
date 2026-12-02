@@ -6,6 +6,7 @@ using Yohuke.DanmuPanel.Models.Messages;
 using Yohuke.DanmuPanel.Models.Appearance;
 using Yohuke.DanmuPanel.Models.State;
 using Yohuke.DanmuPanel.Models.Translation;
+using Yohuke.DanmuPanel.Models.Workspace;
 using Yohuke.DanmuPanel.Services.Messages;
 using Yohuke.DanmuPanel.Services.Translation;
 
@@ -26,6 +27,8 @@ internal sealed class MessageDisplaySettings
     internal bool ShowUserPinyin { get; }
     internal bool ShowUserAvatars { get; }
     internal bool ShowFanMedals { get; }
+    internal bool HideFanMedalName { get; }
+    internal RoomMedalInfo? RoomMedal { get; }
     internal bool ShowGiftPinyin { get; }
     internal bool ShowDanmuPinyin { get; }
     internal bool ShowSuperChatPinyin { get; }
@@ -37,7 +40,7 @@ internal sealed class MessageDisplaySettings
     internal MessagePresentationOptions PresentationOptions { get; }
 
     private MessageDisplaySettings(PanelSettings settings, string fingerprint, LocalizationSnapshot? localization,
-        CultureInfo culture, DanmuRegexFilter danmuFilter)
+        CultureInfo culture, DanmuRegexFilter danmuFilter, RoomMedalInfo? roomMedal)
     {
         TranslationFingerprint = fingerprint;
         TranslationEnabled = settings.Translation.Enabled;
@@ -46,6 +49,8 @@ internal sealed class MessageDisplaySettings
         ShowUserPinyin = settings.ShowUserPinyin;
         ShowUserAvatars = settings.ShowUserAvatars;
         ShowFanMedals = settings.ShowFanMedals;
+        HideFanMedalName = settings.HideFanMedalName;
+        RoomMedal = roomMedal;
         ShowGiftPinyin = settings.ShowGiftPinyin;
         ShowDanmuPinyin = settings.ShowDanmuPinyin;
         ShowSuperChatPinyin = settings.ShowSuperChatPinyin;
@@ -66,8 +71,12 @@ internal sealed class MessageDisplaySettings
     }
 
     internal static MessageDisplaySettings Capture(PanelSettings settings, MessageDisplaySettings? previous = null,
-        DanmuRegexFilter? danmuFilter = null)
+        DanmuRegexFilter? danmuFilter = null, RoomMedalInfo? roomMedal = null)
     {
+        if (!settings.ShowFanMedals || !settings.HideFanMedalName)
+        {
+            roomMedal = null;
+        }
         var fingerprint = TranslationRequestFactory.GetConfigurationFingerprint(settings.Translation);
         var localization = Localization.CaptureCurrentSnapshot();
         var languageId = localization?.CurrentLanguageID ?? "";
@@ -81,6 +90,7 @@ internal sealed class MessageDisplaySettings
             previous.ShowUserPinyin == settings.ShowUserPinyin && previous.ShowGiftPinyin == settings.ShowGiftPinyin &&
             previous.ShowUserAvatars == settings.ShowUserAvatars &&
             previous.ShowFanMedals == settings.ShowFanMedals &&
+            previous.HideFanMedalName == settings.HideFanMedalName && previous.RoomMedal == roomMedal &&
             previous.messageBorders.SuperChat == settings.MessageBorders.SuperChat &&
             previous.messageBorders.Gift == settings.MessageBorders.Gift &&
             previous.messageBorders.Guard == settings.MessageBorders.Guard &&
@@ -94,7 +104,7 @@ internal sealed class MessageDisplaySettings
         {
             return previous;
         }
-        return new(settings, fingerprint, localization, culture, danmuFilter);
+        return new(settings, fingerprint, localization, culture, danmuFilter, roomMedal);
     }
 
     internal bool IsTranslationBlocked(MessageRecord record)

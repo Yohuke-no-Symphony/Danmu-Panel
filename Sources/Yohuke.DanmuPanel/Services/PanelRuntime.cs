@@ -23,6 +23,7 @@ public sealed partial class PanelRuntime : IAsyncDisposable
     private readonly Dictionary<string, string> translationCacheFingerprints;
     private readonly SemaphoreSlim lifecycle = new(1, 1);
     private readonly BilibiliAccountSessionBinding accountBinding;
+    private readonly RoomMedalService? ownedRoomMedals;
     private PanelSettings receptionSettings;
     public ConfigurationService ConfigurationStore { get; }
     public PanelConfiguration Configuration { get; }
@@ -33,6 +34,8 @@ public sealed partial class PanelRuntime : IAsyncDisposable
     public TestMessageService TestMessages { get; }
     public EmoticonCacheService Emoticons { get; }
     public AvatarCacheService Avatars { get; }
+    /// <summary>按房号读取当前主播的粉丝牌资料。</summary>
+    public IRoomMedalService RoomMedals { get; }
     /// <summary>按用户 UID 共享消息头像缓存与更新通知。</summary>
     public UserAvatarService UserAvatars { get; }
     public ColorSchemeService Colors { get; } = new();
@@ -51,7 +54,8 @@ public sealed partial class PanelRuntime : IAsyncDisposable
     internal event Action<TranslationCompletedEventArgs>? DanmuTranslationCommitted;
 
     /// <summary>组合应用依赖，不自动连接直播间。</summary>
-    public PanelRuntime(ConfigurationService configurationStore, PanelConfiguration configuration, IPinyinService? pinyin = null)
+    public PanelRuntime(ConfigurationService configurationStore, PanelConfiguration configuration,
+        IPinyinService? pinyin = null, IRoomMedalService? roomMedals = null)
     {
         Pinyin = pinyin ?? new PinyinService();
         Presentations = pinyin is null ? new(static () => new PinyinService()) : new(pinyin);
@@ -93,6 +97,12 @@ public sealed partial class PanelRuntime : IAsyncDisposable
         Emoticons = new(directories);
         Avatars = new(directories);
         UserAvatars = new(directories, Avatars);
+        if (roomMedals is null)
+        {
+            ownedRoomMedals = new(configurationStore.DirectoryPath);
+            roomMedals = ownedRoomMedals;
+        }
+        RoomMedals = roomMedals;
     }
 
     /// <summary>恢复翻译缓存和待办、应用阅读规则并校验已保存的账号。</summary>
@@ -287,6 +297,10 @@ public sealed partial class PanelRuntime : IAsyncDisposable
             foreach (var id in sessions.Keys.ToArray())
             {
                 await StopAsync(id);
+            }
+            if (ownedRoomMedals is not null)
+            {
+                await ownedRoomMedals.DisposeAsync();
             }
             await scheduler.DisposeAsync();
             await Presentations.DisposeAsync();

@@ -990,6 +990,10 @@
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
+    <Style Selector="Grid.danmuMedalSlot.levelOnly, Grid.eventSummaryMedalSlot.levelOnly">
+        <Setter Property="Width" Value="{DynamicResource MessageMedalLevelSlotWidth}" />
+    </Style>
+
     <Style Selector="Border.danmuMedalBadge, Border.danmuMedalPlaceholder">
         <Setter Property="Background" Value="{DynamicResource MedalBackgroundBrush}" />
         <Setter Property="BorderThickness" Value="1" />
@@ -1014,12 +1018,13 @@
     </Style>
 
     <Style Selector="TextBlock.danmuMedalText.danmuMedalPlaceholder">
+        <Setter Property="Text" Value="{Loc Key=Panel.NoMedal}" />
         <Setter Property="TextAlignment" Value="Center" />
         <Setter Property="Foreground" Value="{DynamicResource AppMutedTextBrush}" />
     </Style>
 
-    <Style Selector="Grid.danmuMedalLayout">
-        <Setter Property="ColumnSpacing" Value="2" />
+    <Style Selector="Grid.danmuMedalSlot.levelOnly TextBlock.danmuMedalPlaceholder">
+        <Setter Property="Text" Value="0" />
     </Style>
 
     <Style Selector="TextBlock.danmuMedalText">

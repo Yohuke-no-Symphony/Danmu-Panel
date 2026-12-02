@@ -7,6 +7,7 @@
         <Border BorderBrush="Transparent" Background="Transparent">
             <components:MessageFeedColumnLayout Kind="Danmu" CanResize="False">
                 <Grid Classes="danmuMedalSlot"
+                      Classes.levelOnly="{Binding $parent[components:MessageFeedSurface].((vm:FeedViewModel)DataContext).HideFanMedalName, FallbackValue=False}"
                       IsVisible="{Binding $parent[components:MessageFeedSurface].((vm:FeedViewModel)DataContext).ShowFanMedals, FallbackValue=True}">
                     <Border Classes="danmuMedalBadge" Opacity="0" components:SkeletonSlot.WidthRatio="1"
                             components:SkeletonSlot.HeightRatio="1">

@@ -27,6 +27,7 @@ public sealed class MessageItemViewModel : FeedRowViewModel
     private IReadOnlyList<PinyinAnnotation> contentPinyin = [];
     private string medal = "";
     private string medalName = "";
+    private int medalLevel;
     private string time = "";
     private string? detail;
     private string price = "";
@@ -108,15 +109,18 @@ public sealed class MessageItemViewModel : FeedRowViewModel
     public bool ShowUserAvatars => settings.ShowUserAvatars;
     /// <summary>是否为弹幕保留粉丝牌显示区域。</summary>
     public bool ShowFanMedals => settings.ShowFanMedals;
+    /// <summary>是否仅显示当前房间的粉丝牌等级。</summary>
+    public bool HideFanMedalName => settings.HideFanMedalName;
+    public bool ShowRoomMedalLevel => ShowFanMedals && HideFanMedalName;
     public string NamePinyin => namePinyin;
     public bool HasNamePinyin => NamePinyin.Length > 0;
     public bool IsNamePinyinPending => isPresentationPending && canShowNamePinyin;
     public IReadOnlyList<PinyinAnnotation> NameAnnotations => nameAnnotations;
     public string Medal => medal;
     public string MedalName => medalName;
-    public int MedalLevel => Record.MedalLevel;
+    public int MedalLevel => medalLevel;
     /// <summary>粉丝牌是否具有有效的舰队身份。</summary>
-    public bool HasGuardMedal => Record.MedalGuardLevel is >= 1 and <= 3;
+    public bool HasGuardMedal => (!HideFanMedalName || HasMedal) && Record.MedalGuardLevel is >= 1 and <= 3;
     /// <summary>舰队粉丝牌的独立等级底色。</summary>
     public IBrush MedalBackgroundBrush => medalBackgroundBrush;
     public string Time => time;
@@ -137,7 +141,7 @@ public sealed class MessageItemViewModel : FeedRowViewModel
         hasTranslatableContent && Translation.Length == 0;
     public bool ShowTranslation => HasTranslation || IsTranslating;
     public bool ShowOriginal => !HasTranslation || settings.TranslationDisplayMode == TranslationDisplayMode.Bilingual;
-    public bool HasMedal => Medal.Length > 0;
+    public bool HasMedal => MedalLevel > 0;
     public bool AutoScrollLongMessages => settings.AutoScrollLongMessages;
     public IBrush BorderBrush => borderBrush;
     /// <summary>按消息类型配置的完整边框粗细。</summary>
@@ -192,7 +196,8 @@ public sealed class MessageItemViewModel : FeedRowViewModel
     /// <summary>原位更新，保留列表容器及阅读位置。</summary>
     public void Update(MessageRecord record, PanelSettings currentSettings)
     {
-        Apply(record, MessageDisplaySettings.Capture(currentSettings, settings));
+        var roomMedal = Record.RoomId == record.RoomId && Record.RoomTabId == record.RoomTabId ? settings.RoomMedal : null;
+        Apply(record, MessageDisplaySettings.Capture(currentSettings, settings, roomMedal: roomMedal));
     }
 
     internal static MessageItemViewModel Create(MessageRecord record, MessageDisplaySettings settings, IPinyinService pinyin,
@@ -309,6 +314,7 @@ public sealed class MessageItemViewModel : FeedRowViewModel
         var showedOriginal = ShowOriginal;
         var previousTranslationReply = TranslationReply;
         var showedPin = ShowPinBadge;
+        var showedRoomMedalLevel = ShowRoomMedalLevel;
         var showedUnread = ShowUnreadDot;
         var hadSummaryHeader = HasSummaryHeader;
         var hadSummaryBody = HasSummaryBody;
@@ -332,8 +338,10 @@ public sealed class MessageItemViewModel : FeedRowViewModel
         NotifyChange(previousUserNameRole, UserNameRole, nameof(UserNameRole));
         NotifyChange(previousSettings.ShowUserAvatars, settings.ShowUserAvatars, nameof(ShowUserAvatars));
         NotifyChange(previousSettings.ShowFanMedals, settings.ShowFanMedals, nameof(ShowFanMedals));
+        NotifyChange(previousSettings.HideFanMedalName, settings.HideFanMedalName, nameof(HideFanMedalName));
+        NotifyChange(showedRoomMedalLevel, ShowRoomMedalLevel, nameof(ShowRoomMedalLevel));
+        SetProperty(ref medalLevel, projection.MedalLevel, nameof(MedalLevel));
         NotifyChange(hadGuardMedal, HasGuardMedal, nameof(HasGuardMedal));
-        NotifyChange(previous.MedalLevel, record.MedalLevel, nameof(MedalLevel));
         NotifyChange(showedPin, ShowPinBadge, nameof(ShowPinBadge));
         NotifyChange(showedUnread, ShowUnreadDot, nameof(ShowUnreadDot));
         NotifyChange(hadSummaryHeader, HasSummaryHeader, nameof(HasSummaryHeader));

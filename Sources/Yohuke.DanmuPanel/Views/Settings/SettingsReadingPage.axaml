@@ -39,6 +39,11 @@
                               Content="{Loc Key=Settings.ShowFanMedals}"
                               IsChecked="{Binding ShowFanMedals, Mode=TwoWay}"
                               ToolTip.Tip="{Loc Key=Settings.ShowFanMedalsHelp}" />
+                    <CheckBox x:Name="HideFanMedalNameCheckBox" Margin="24,0,0,0"
+                              Content="{Loc Key=Settings.HideFanMedalName}"
+                              IsChecked="{Binding HideFanMedalName, Mode=TwoWay}"
+                              IsEnabled="{Binding ShowFanMedals}"
+                              ToolTip.Tip="{Loc Key=Settings.HideFanMedalNameHelp}" />
                     <CheckBox x:Name="HideEmoticonDanmuCheckBox"
                               Content="{Loc Key=Settings.HideEmoticonDanmu}"
                               IsChecked="{Binding HideEmoticonDanmu, Mode=TwoWay}"

@@ -61,6 +61,7 @@ public sealed class SettingsShareService
         target.MessageSorting = settings.MessageSorting;
         target.ShowUserAvatars = settings.ShowUserAvatars;
         target.ShowFanMedals = settings.ShowFanMedals;
+        target.HideFanMedalName = settings.HideFanMedalName;
         target.CompactDanmuDisplay = settings.CompactDanmuDisplay;
         target.CompactDanmuWrap = settings.CompactDanmuWrap;
         target.CompactSuperChatWrap = settings.CompactSuperChatWrap;
