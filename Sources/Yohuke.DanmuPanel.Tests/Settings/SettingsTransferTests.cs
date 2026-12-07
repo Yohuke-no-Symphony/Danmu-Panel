@@ -47,7 +47,8 @@ public sealed class SettingsTransferTests
             FindModel(view, "original-model").Text = "draft-model";
             FindApiKey(view).Text = "  draft-key-测试  ";
             SelectSection(view, "Reading");
-            Find<NumericUpDown>(view, "MessageTextScaleInput").Value = 150;
+            Find<NumericUpDown>(view, "MessageTextScaleInput").Value = 500;
+            Find<NumericUpDown>(view, "PinyinTextScaleInput").Value = 200;
             Find<CheckBox>(view, "ShowDanmuPinyinCheckBox").IsChecked = true;
             Find<CheckBox>(view, "HideEmoticonDanmuCheckBox").IsChecked = true;
             SelectSection(view, "Data");
@@ -60,7 +61,8 @@ public sealed class SettingsTransferTests
             var exported = document.RootElement.GetProperty("Settings");
             Assert.Equal("draft-model", exported.GetProperty("Translation").GetProperty("Model").GetString());
             Assert.Equal("  draft-key-测试  ", exported.GetProperty("Translation").GetProperty("ApiKey").GetString());
-            Assert.Equal(1.5, exported.GetProperty("MessageTextScale").GetDouble());
+            Assert.Equal(5, exported.GetProperty("MessageTextScale").GetDouble());
+            Assert.Equal(2, exported.GetProperty("PinyinTextScale").GetDouble());
             Assert.True(exported.GetProperty("ShowDanmuPinyin").GetBoolean());
             Assert.True(exported.GetProperty("HideEmoticonDanmu").GetBoolean());
             Assert.Equal(original, JsonSerializer.Serialize(configuration.Settings));
@@ -119,8 +121,13 @@ public sealed class SettingsTransferTests
             Assert.Equal("local-workspace", configuration.Settings.SelectedWorkspaceId);
             Assert.Equal(imported.Translation.Model, configuration.Settings.Translation.Model);
             Assert.Equal(imported.Translation.ApiKey, configuration.Settings.Translation.ApiKey);
-            Assert.Equal(imported.Translation.Model, store.Load().Settings.Translation.Model);
-            Assert.Equal(imported.Translation.ApiKey, store.Load().Settings.Translation.ApiKey);
+            Assert.Equal(imported.MessageTextScale, configuration.Settings.MessageTextScale);
+            Assert.Equal(imported.PinyinTextScale, configuration.Settings.PinyinTextScale);
+            var restored = store.Load().Settings;
+            Assert.Equal(imported.Translation.Model, restored.Translation.Model);
+            Assert.Equal(imported.Translation.ApiKey, restored.Translation.ApiKey);
+            Assert.Equal(imported.MessageTextScale, restored.MessageTextScale);
+            Assert.Equal(imported.PinyinTextScale, restored.PinyinTextScale);
             Assert.Equal("ja-JP", Localization.SelectedLanguageID);
             Assert.Equal(Avalonia.Styling.ThemeVariant.Dark, Application.Current.RequestedThemeVariant);
             Assert.True(Application.Current.Resources.TryGetResource("AppPrimaryBrush", Application.Current.ActualThemeVariant, out var brush));
@@ -174,12 +181,17 @@ public sealed class SettingsTransferTests
             SelectSection(view, "Translation");
             var draft = FindModel(view, "original-model");
             draft.Text = "retained-draft";
+            SelectSection(view, "Reading");
+            Find<NumericUpDown>(view, "MessageTextScaleInput").Value = 450;
+            Find<NumericUpDown>(view, "PinyinTextScaleInput").Value = 170;
 
             Assert.False(await view.ImportSettingsAsync());
 
             Assert.Equal(original, JsonSerializer.Serialize(configuration.Settings));
             Assert.Equal(original, JsonSerializer.Serialize(store.Load().Settings));
             Assert.Equal("retained-draft", draft.Text);
+            Assert.Equal(450, Find<NumericUpDown>(view, "MessageTextScaleInput").Value);
+            Assert.Equal(170, Find<NumericUpDown>(view, "PinyinTextScaleInput").Value);
             Assert.False(saved);
             Assert.True(window.IsVisible);
             Assert.True(Assert.IsAssignableFrom<Control>(view.Content).IsEnabled);
@@ -580,7 +592,8 @@ public sealed class SettingsTransferTests
             CheckForUpdatesOnStartup = false,
             ColorScheme = new() { Overrides = new() { ["AppPrimaryBrush"] = "#123456" } },
             ShowDanmuPinyin = true,
-            MessageTextScale = 1.5,
+            MessageTextScale = 5,
+            PinyinTextScale = 1.9,
             Translation = new() { Model = "imported-model", ApiKey = "  imported-key-测试  " }
         };
     }

@@ -244,6 +244,10 @@ internal sealed partial class UserAvatarView : UserControl
     private void UpdateActivity()
     {
         var source = isAttached && IsEffectivelyVisible && ShowAvatar && UserUid > 0 ? AvatarService : null;
+        if (source?.ShutdownToken.IsCancellationRequested == true)
+        {
+            source = null;
+        }
         var nextUserUid = source is null ? 0 : UserUid;
         var sourceChanged = !ReferenceEquals(source, activeAvatarService);
         if (sourceChanged || nextUserUid != activeUserUid)
@@ -307,6 +311,12 @@ internal sealed partial class UserAvatarView : UserControl
         {
             return;
         }
+        var shutdownToken = source.ShutdownToken;
+        if (shutdownToken.IsCancellationRequested)
+        {
+            UpdateActivity();
+            return;
+        }
         if (!isInViewport)
         {
             needsAvatarRefresh = true;
@@ -315,7 +325,7 @@ internal sealed partial class UserAvatarView : UserControl
         needsAvatarRefresh = false;
         lastAvatarRefreshAt = Stopwatch.GetTimestamp();
         CancelRequest();
-        request = new();
+        request = shutdownToken.CanBeCanceled ? CancellationTokenSource.CreateLinkedTokenSource(shutdownToken) : new();
         PendingLoad = LoadAvatarAsync(activeUserUid, revision, request.Token, source);
     }
 

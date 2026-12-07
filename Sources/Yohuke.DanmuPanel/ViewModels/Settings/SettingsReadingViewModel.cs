@@ -27,6 +27,7 @@ public sealed partial class SettingsReadingViewModel : ObservableObject
     [ObservableProperty] private bool danmuPinyin;
     [ObservableProperty] private bool superChatPinyin;
     [ObservableProperty] private int pinyinLayout;
+    [ObservableProperty] private decimal? pinyinTextScale;
     [ObservableProperty] private int superChatUnreadSort;
     [ObservableProperty] private int superChatReadSort;
     [ObservableProperty] private int giftUnreadSort;
@@ -37,6 +38,11 @@ public sealed partial class SettingsReadingViewModel : ObservableObject
     [ObservableProperty] private int redPocketReadSort;
 
     public int MaximumMessageRetentionCount => PanelSettings.MAX_MESSAGE_RETENTION_COUNT;
+    public decimal MinimumMessageTextScale => (decimal)PanelSettings.MIN_MESSAGE_TEXT_SCALE * 100;
+    public decimal MaximumMessageTextScale => (decimal)PanelSettings.MAX_MESSAGE_TEXT_SCALE * 100;
+    public decimal MinimumPinyinTextScale => (decimal)PanelSettings.MIN_PINYIN_TEXT_SCALE * 100;
+    public decimal MaximumPinyinTextScale => (decimal)PanelSettings.MAX_PINYIN_TEXT_SCALE * 100;
+
     public IReadOnlyList<SettingsChoiceOption> GiftResetPolicyOptions { get; } = SettingsChoiceOption.Create(
         "Settings.ComboOnce", "Settings.ComboNewQuantity", "Settings.ComboNewValue");
     public IReadOnlyList<SettingsChoiceOption> SortOrderOptions { get; } = SettingsChoiceOption.Create(
@@ -74,6 +80,7 @@ public sealed partial class SettingsReadingViewModel : ObservableObject
         danmuPinyin = settings.ShowDanmuPinyin;
         superChatPinyin = settings.ShowSuperChatPinyin;
         pinyinLayout = (int)settings.PinyinLayout;
+        pinyinTextScale = (decimal)settings.PinyinTextScale * 100;
         superChatUnreadSort = (int)settings.MessageSorting.SuperChat.Unread;
         superChatReadSort = (int)settings.MessageSorting.SuperChat.Read;
         giftUnreadSort = (int)settings.MessageSorting.Gift.Unread;

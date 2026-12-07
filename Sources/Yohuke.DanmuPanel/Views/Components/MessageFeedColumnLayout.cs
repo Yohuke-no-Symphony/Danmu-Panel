@@ -10,7 +10,7 @@ namespace Yohuke.DanmuPanel.Views.Components;
 
 internal sealed partial class MessageFeedColumnLayout : Grid
 {
-    private const double MIN_COLUMN_WIDTH = 32;
+    internal const double MIN_COLUMN_WIDTH = 32;
     private const double KEYBOARD_RATIO_STEP = 0.02;
     private readonly MessageColumnSplitter splitter;
 
@@ -18,6 +18,8 @@ internal sealed partial class MessageFeedColumnLayout : Grid
         AvaloniaProperty.Register<MessageFeedColumnLayout, MessageKind>(nameof(Kind));
     public static readonly StyledProperty<bool> CanResizeProperty =
         AvaloniaProperty.Register<MessageFeedColumnLayout, bool>(nameof(CanResize), true);
+    public static readonly StyledProperty<double> BodyFontSizeProperty =
+        AvaloniaProperty.Register<MessageFeedColumnLayout, double>(nameof(BodyFontSize));
 
     public MessageKind Kind
     {
@@ -29,6 +31,12 @@ internal sealed partial class MessageFeedColumnLayout : Grid
     {
         get => GetValue(CanResizeProperty);
         set => SetValue(CanResizeProperty, value);
+    }
+
+    public double BodyFontSize
+    {
+        get => GetValue(BodyFontSizeProperty);
+        set => SetValue(BodyFontSizeProperty, value);
     }
 
     internal static readonly AttachedProperty<double?> IdentityRatioProperty =
@@ -43,6 +51,11 @@ internal sealed partial class MessageFeedColumnLayout : Grid
 
     /// <inheritdoc />
     protected override Type StyleKeyOverride => typeof(Grid);
+
+    static MessageFeedColumnLayout()
+    {
+        AffectsMeasure<MessageFeedColumnLayout>(BodyFontSizeProperty);
+    }
 
     public MessageFeedColumnLayout()
     {
@@ -82,36 +95,26 @@ internal sealed partial class MessageFeedColumnLayout : Grid
     {
         if (double.IsPositiveInfinity(availableSize.Width))
         {
+            MeasureColumnWidth(0, availableSize.Height, double.PositiveInfinity);
             UpdateColumnWidths();
             return base.MeasureOverride(availableSize);
         }
 
-        var medalWidth = 0d;
-        var splitterWidth = 0d;
-        foreach (var child in Children)
-        {
-            var column = GetColumn(child);
-            if (GetColumnSpan(child) != 1 || column is not (0 or 2))
-            {
-                continue;
-            }
-            child.Measure(new(double.PositiveInfinity, availableSize.Height));
-            if (column == 0)
-            {
-                medalWidth = Math.Max(medalWidth, child.DesiredSize.Width);
-            }
-            else
-            {
-                splitterWidth = Math.Max(splitterWidth, child.DesiredSize.Width);
-            }
-        }
-
+        var splitterWidth = MeasureColumnWidth(2, availableSize.Height);
         var scale = LayoutHelper.GetLayoutScale(this);
         var availableWidth = UseLayoutRounding
             ? LayoutHelper.RoundLayoutValueUp(availableSize.Width, scale) : availableSize.Width;
-        var remainingWidth = Math.Max(0,
-            availableWidth - medalWidth - splitterWidth - ColumnSpacing * (ColumnDefinitions.Count - 1));
-        var identityWidth = remainingWidth * GetRatio(this, Kind);
+        var columnsWidth = Math.Max(0, availableWidth - splitterWidth - ColumnSpacing * (ColumnDefinitions.Count - 1));
+        var identityRatio = GetRatio(this, Kind);
+        var medalWidthLimit = double.PositiveInfinity;
+        if (Kind == MessageKind.Danmu && BodyFontSize > MIN_COLUMN_WIDTH)
+        {
+            var requiredTextWidth = Math.Max(MIN_COLUMN_WIDTH / identityRatio, BodyFontSize / (1 - identityRatio));
+            medalWidthLimit = Math.Max(0, columnsWidth - requiredTextWidth);
+        }
+        var medalWidth = MeasureColumnWidth(0, availableSize.Height, medalWidthLimit);
+        var remainingWidth = Math.Max(0, columnsWidth - medalWidth);
+        var identityWidth = remainingWidth * identityRatio;
         if (UseLayoutRounding)
         {
             identityWidth = LayoutHelper.RoundLayoutValue(identityWidth, scale);
@@ -120,6 +123,25 @@ internal sealed partial class MessageFeedColumnLayout : Grid
         ColumnDefinitions[1].Width = new(1, GridUnitType.Star);
         ColumnDefinitions[3].Width = new(Math.Max(0, remainingWidth - identityWidth), GridUnitType.Pixel);
         return base.MeasureOverride(availableSize);
+    }
+
+    private double MeasureColumnWidth(int column, double availableHeight, double? widthLimit = null)
+    {
+        var width = 0d;
+        foreach (var child in Children)
+        {
+            if (GetColumn(child) != column || GetColumnSpan(child) != 1)
+            {
+                continue;
+            }
+            if (widthLimit is { } limit)
+            {
+                child.SetCurrentValue(MaxWidthProperty, Math.Max(0, limit - child.Margin.Left - child.Margin.Right));
+            }
+            child.Measure(new(double.PositiveInfinity, availableHeight));
+            width = Math.Max(width, child.DesiredSize.Width);
+        }
+        return width;
     }
 
     internal static double GetRatio(Control control, MessageKind kind)

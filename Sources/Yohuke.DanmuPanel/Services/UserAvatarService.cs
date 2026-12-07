@@ -30,6 +30,9 @@ public sealed class UserAvatarService : IUserAvatarService, IDisposable, IAsyncD
     private bool isDisposed;
 
     /// <inheritdoc />
+    public CancellationToken ShutdownToken { get; }
+
+    /// <inheritdoc />
     public event Action<long>? AvatarChanged;
 
     internal int CachedUserCount
@@ -54,6 +57,7 @@ public sealed class UserAvatarService : IUserAvatarService, IDisposable, IAsyncD
         IUserAvatarSource? source, TimeProvider? timeProvider, int maxCachedUsers)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxCachedUsers);
+        ShutdownToken = lifetime.Token;
         this.images = images;
         this.source = source ?? new BilibiliUserAvatarSource();
         this.timeProvider = timeProvider ?? TimeProvider.System;
@@ -70,13 +74,14 @@ public sealed class UserAvatarService : IUserAvatarService, IDisposable, IAsyncD
             return "";
         }
         var key = (UserUid: userUid, CacheRevision: images.Cache.Revision);
-        var loading = BorrowEntry(key);
+        var loading = BorrowEntry(key, cancellationToken);
         try
         {
             await loading.WaitAsync(cancellationToken).ConfigureAwait(false);
             Task<string> refreshing;
             lock (syncRoot)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 ObjectDisposedException.ThrowIf(isDisposed, this);
                 if (key.CacheRevision != images.Cache.Revision)
                 {
@@ -119,7 +124,7 @@ public sealed class UserAvatarService : IUserAvatarService, IDisposable, IAsyncD
             return;
         }
         var key = (UserUid: userUid, CacheRevision: images.Cache.Revision);
-        var loading = BorrowEntry(key);
+        var loading = BorrowEntry(key, cancellationToken);
         try
         {
             await loading.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -129,6 +134,7 @@ public sealed class UserAvatarService : IUserAvatarService, IDisposable, IAsyncD
                 var invalidating = false;
                 lock (syncRoot)
                 {
+                    cancellationToken.ThrowIfCancellationRequested();
                     ObjectDisposedException.ThrowIf(isDisposed, this);
                     if (key.CacheRevision != images.Cache.Revision)
                     {
@@ -380,10 +386,11 @@ public sealed class UserAvatarService : IUserAvatarService, IDisposable, IAsyncD
         return timestamp != default && timestamp <= now && now - timestamp < duration;
     }
 
-    private Task<UserAvatarCacheEntry> BorrowEntry(UserAvatarCacheKey key)
+    private Task<UserAvatarCacheEntry> BorrowEntry(UserAvatarCacheKey key, CancellationToken cancellationToken)
     {
         lock (syncRoot)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             ObjectDisposedException.ThrowIf(isDisposed, this);
             if (!entries.TryGetValue(key, out var loading))
             {

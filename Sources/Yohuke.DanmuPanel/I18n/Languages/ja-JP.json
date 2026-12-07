@@ -447,6 +447,8 @@
     "Settings.DanmuPinyin": "弾幕本文に声調付きピンインを表示",
     "Settings.SuperChatPinyin": "SC 本文に声調付きピンインを表示",
     "Settings.PinyinLayout": "ピンイン配置",
+    "Settings.PinyinTextScale": "ピンインの追加倍率（%）",
+    "Settings.PinyinTextScaleHelp": "メッセージパネルの文字倍率を適用した後のピンインをさらに拡大します。100% は適用後のサイズ、200% はその2倍です。",
     "Settings.MessageTextScale": "メッセージパネルの文字倍率（%）",
     "Settings.MessageTextScaleHelp": "弾幕、SC、ギフト、メンバーシップ、紅包の各パネルの文字を一括で拡大・縮小します。",
     "Settings.PinyinRuby": "各漢字の上に配置",

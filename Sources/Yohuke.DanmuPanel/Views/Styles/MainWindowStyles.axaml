@@ -921,7 +921,7 @@
     <Style Selector="TextBlock.messagePinBadge">
         <Setter Property="Width" Value="{DynamicResource MessagePinBadgeSize}" />
         <Setter Property="Height" Value="{DynamicResource MessagePinBadgeSize}" />
-        <Setter Property="FontSize" Value="{DynamicResource MessageFontSizePinyin}" />
+        <Setter Property="FontSize" Value="{DynamicResource MessageFontSizePinBadge}" />
         <Setter Property="TextAlignment" Value="Center" />
     </Style>
 
@@ -988,6 +988,7 @@
         <Setter Property="Margin" Value="0,0,6,0" />
         <Setter Property="HorizontalAlignment" Value="Left" />
         <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="ClipToBounds" Value="True" />
     </Style>
 
     <Style Selector="Grid.danmuMedalSlot.levelOnly, Grid.eventSummaryMedalSlot.levelOnly">

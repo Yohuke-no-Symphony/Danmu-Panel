@@ -146,6 +146,11 @@ public sealed partial class MessageFeedView : UserControl, IWorkbenchHeaderActio
                 UpdateTextScale();
                 scroll?.NotifyLayoutChanged();
             }
+            else if (args.PropertyName == nameof(FeedViewModel.PinyinTextScale))
+            {
+                UpdatePinyinTextScale();
+                scroll?.NotifyLayoutChanged();
+            }
             else if (args.PropertyName == nameof(FeedViewModel.IsCompactDisplay))
             {
                 CancelColumnResizes();
@@ -328,7 +333,7 @@ public sealed partial class MessageFeedView : UserControl, IWorkbenchHeaderActio
         Resources["MessageFontSizeBody"] = 13 * scale;
         Resources["MessageFontSizeCompact"] = 12 * scale;
         Resources["MessageFontSizeMetadata"] = 11 * scale;
-        Resources["MessageFontSizePinyin"] = 10 * scale;
+        Resources["MessageFontSizePinBadge"] = 10 * scale;
         Resources["MessageMedalSlotWidth"] = 66 * scale;
         var medalLevelWidth = 20 * scale;
         Resources["MessageMedalLevelWidth"] = medalLevelWidth;
@@ -336,6 +341,12 @@ public sealed partial class MessageFeedView : UserControl, IWorkbenchHeaderActio
         Resources["MessagePinBadgeSize"] = 14 * scale;
         Resources["MessageUserAvatarSize"] = 20 * scale;
         Resources["MessageUserAvatarCompactSize"] = 16 * scale;
+        UpdatePinyinTextScale();
+    }
+
+    private void UpdatePinyinTextScale()
+    {
+        Resources["MessageFontSizePinyin"] = 10 * Model.MessageTextScale * Model.PinyinTextScale;
     }
 
     private void OnInitialLoadCompleted()

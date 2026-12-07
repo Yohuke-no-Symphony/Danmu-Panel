@@ -361,6 +361,46 @@ public sealed class UserAvatarViewTests
         }
     }
 
+    /// <summary>窗口仍可见时，头像服务关闭会取消当前加载并阻止后续刷新。</summary>
+    [AvaloniaFact]
+    public async Task ServiceShutdownCancelsVisibleLoadAndPreventsNewRequests()
+    {
+        using var shutdown = new CancellationTokenSource();
+        var completion = NewCompletion();
+        var service = new ControlledUserAvatarService
+        {
+            ShutdownToken = shutdown.Token,
+            Resolve = (_, token) => completion.Task.WaitAsync(token)
+        };
+        var avatar = new UserAvatarView(service) { UserUid = 1, Width = 20, Height = 20 };
+        var window = new Window { Content = avatar, Width = 200, Height = 100 };
+        try
+        {
+            window.Show();
+            Pump(window);
+            Assert.Equal(1L, Assert.Single(service.RequestedUsers));
+            var pending = avatar.PendingLoad;
+
+            shutdown.Cancel();
+            await pending.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+            service.NotifyChanged(1);
+            Pump(window);
+            avatar.UserUid = 2;
+            Pump(window);
+
+            Assert.True(window.IsVisible);
+            Assert.Same(pending, avatar.PendingLoad);
+            Assert.Single(service.RequestedUsers);
+            Assert.Equal(0, service.Subscribers);
+        }
+        finally
+        {
+            completion.TrySetResult("");
+            window.Close();
+        }
+    }
+
     /// <summary>绑定更换头像服务时解绑旧订阅，并拒绝旧服务忽略取消后返回的图片。</summary>
     [AvaloniaFact]
     public async Task ReplacingBoundServiceCancelsPreviousLoadAndTransfersSubscriptions()

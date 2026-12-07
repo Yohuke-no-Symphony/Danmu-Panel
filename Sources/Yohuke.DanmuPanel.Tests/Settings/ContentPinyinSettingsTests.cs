@@ -29,6 +29,7 @@ public sealed class ContentPinyinSettingsTests
         Assert.False(restored.ShowSuperChatPinyin);
         Assert.Equal(PinyinLayoutMode.Ruby, restored.PinyinLayout);
         Assert.Equal(1, restored.MessageTextScale);
+        Assert.Equal(1, restored.PinyinTextScale);
         Assert.True(restored.ShowUserPinyin);
         Assert.Equal("ja-JP", restored.Language);
     }
@@ -64,16 +65,20 @@ public sealed class ContentPinyinSettingsTests
         Assert.Equal(layout, restored.PinyinLayout);
     }
 
-    /// <summary>整体文字缩放的边界值及常用比例均可保存并恢复为百分比输入。</summary>
+    /// <summary>两项缩放的边界值及常用比例均可保存并恢复为百分比输入。</summary>
     [AvaloniaTheory]
-    [InlineData(0.5d)]
-    [InlineData(1.25d)]
-    [InlineData(1.5d)]
-    [InlineData(2d)]
-    public async Task MessageTextScaleRoundTripsAndInitializesThePercentageInput(double textScale)
+    [InlineData(0.5d, 1d)]
+    [InlineData(1.25d, 1.3d)]
+    [InlineData(1.5d, 2d)]
+    [InlineData(2d, 1.7d)]
+    [InlineData(5d, 2d)]
+    public async Task TextScalesRoundTripAndInitializeThePercentageInputs(double textScale, double pinyinScale)
     {
         using var directory = new MessageStoreTestDirectory();
-        var configuration = new PanelConfiguration { Settings = new() { MessageTextScale = textScale } };
+        var configuration = new PanelConfiguration
+        {
+            Settings = new() { MessageTextScale = textScale, PinyinTextScale = pinyinScale }
+        };
         var store = new ConfigurationService(directory.Path);
         await store.SaveAsync(configuration);
         await using var runtime = new PanelRuntime(store, store.Load());
@@ -86,13 +91,20 @@ public sealed class ContentPinyinSettingsTests
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
             var input = Find<NumericUpDown>(view, "MessageTextScaleInput");
+            var pinyinInput = Find<NumericUpDown>(view, "PinyinTextScaleInput");
 
             Assert.Equal((decimal)textScale * 100, input.Value);
             Assert.Equal(50, input.Minimum);
-            Assert.Equal(200, input.Maximum);
+            Assert.Equal(500, input.Maximum);
             Assert.Equal(10, input.Increment);
+            Assert.Equal((decimal)pinyinScale * 100, pinyinInput.Value);
+            Assert.Equal(100, pinyinInput.Minimum);
+            Assert.Equal(200, pinyinInput.Maximum);
+            Assert.Equal(10, pinyinInput.Increment);
             Assert.True(await view.SaveAsync());
-            Assert.Equal(textScale, store.Load().Settings.MessageTextScale);
+            var restored = store.Load().Settings;
+            Assert.Equal(textScale, restored.MessageTextScale);
+            Assert.Equal(pinyinScale, restored.PinyinTextScale);
         }
         finally
         {
@@ -100,7 +112,7 @@ public sealed class ContentPinyinSettingsTests
         }
     }
 
-    /// <summary>阅读页的拼音开关、排版和整体文字缩放仅在保存时一起发布并持久化。</summary>
+    /// <summary>阅读页的拼音开关、排版和缩放仅在保存时一起发布并持久化。</summary>
     [AvaloniaFact]
     public async Task ContentPinyinDraftIsPublishedOnlyAfterSaving()
     {
@@ -121,20 +133,24 @@ public sealed class ContentPinyinSettingsTests
             var superChat = Find<CheckBox>(view, "ShowSuperChatPinyinCheckBox");
             var layout = Find<ComboBox>(view, "PinyinLayoutComboBox");
             var textScale = Find<NumericUpDown>(view, "MessageTextScaleInput");
+            var pinyinScale = Find<NumericUpDown>(view, "PinyinTextScaleInput");
             Assert.False(danmu.IsChecked);
             Assert.False(superChat.IsChecked);
             Assert.Equal(0, layout.SelectedIndex);
             Assert.Equal(100, textScale.Value);
+            Assert.Equal(100, pinyinScale.Value);
 
             danmu.IsChecked = true;
             superChat.IsChecked = true;
             layout.SelectedIndex = 1;
-            textScale.Value = 125;
+            textScale.Value = 500;
+            pinyinScale.Value = 200;
 
             Assert.False(configuration.Settings.ShowDanmuPinyin);
             Assert.False(configuration.Settings.ShowSuperChatPinyin);
             Assert.Equal(PinyinLayoutMode.Ruby, configuration.Settings.PinyinLayout);
             Assert.Equal(1, configuration.Settings.MessageTextScale);
+            Assert.Equal(1, configuration.Settings.PinyinTextScale);
             Assert.Equal(0, settingsChanged);
             Assert.True(await view.SaveAsync());
             Assert.Equal(1, settingsChanged);
@@ -142,7 +158,15 @@ public sealed class ContentPinyinSettingsTests
             Assert.True(restored.ShowDanmuPinyin);
             Assert.True(restored.ShowSuperChatPinyin);
             Assert.Equal(PinyinLayoutMode.SeparateLine, restored.PinyinLayout);
-            Assert.Equal(1.25, restored.MessageTextScale);
+            Assert.Equal(5, restored.MessageTextScale);
+            Assert.Equal(2, restored.PinyinTextScale);
+
+            textScale.Value = null;
+            pinyinScale.Value = null;
+            Assert.True(await view.SaveAsync());
+            var defaults = runtime.ConfigurationStore.Load().Settings;
+            Assert.Equal(1, defaults.MessageTextScale);
+            Assert.Equal(1, defaults.PinyinTextScale);
         }
         finally
         {
@@ -176,10 +200,12 @@ public sealed class ContentPinyinSettingsTests
             var superChat = Find<CheckBox>(view, "ShowSuperChatPinyinCheckBox");
             var layout = Find<ComboBox>(view, "PinyinLayoutComboBox");
             var textScale = Find<NumericUpDown>(view, "MessageTextScaleInput");
+            var pinyinScale = Find<NumericUpDown>(view, "PinyinTextScaleInput");
             danmu.IsChecked = true;
             superChat.IsChecked = true;
             layout.SelectedIndex = 1;
             textScale.Value = 150;
+            pinyinScale.Value = 180;
 
             Assert.False(await view.SaveAsync());
 
@@ -190,16 +216,41 @@ public sealed class ContentPinyinSettingsTests
             Assert.False(configuration.Settings.ShowSuperChatPinyin);
             Assert.Equal(PinyinLayoutMode.Ruby, configuration.Settings.PinyinLayout);
             Assert.Equal(1, configuration.Settings.MessageTextScale);
+            Assert.Equal(1, configuration.Settings.PinyinTextScale);
             Assert.True(danmu.IsChecked);
             Assert.True(superChat.IsChecked);
             Assert.Equal(1, layout.SelectedIndex);
             Assert.Equal(150, textScale.Value);
+            Assert.Equal(180, pinyinScale.Value);
             Assert.False(File.Exists(Path.Combine(directory.Path, "settings.json")));
         }
         finally
         {
             window.Close();
         }
+    }
+
+    /// <summary>本地配置的倍率无效时恢复最近保存的有效备份。</summary>
+    [Theory]
+    [InlineData("{\"MessageTextScale\":5.01}")]
+    [InlineData("{\"PinyinTextScale\":0.99}")]
+    public async Task InvalidLocalTextScaleRestoresBackup(string invalidSettings)
+    {
+        using var directory = new MessageStoreTestDirectory();
+        var store = new ConfigurationService(directory.Path);
+        var configuration = new PanelConfiguration
+        {
+            Settings = new() { MessageTextScale = 4, PinyinTextScale = 1.8 }
+        };
+        await store.SaveAsync(configuration);
+        File.Copy(Path.Combine(directory.Path, "settings.json"), Path.Combine(directory.Path, "settings.json.bak"));
+        await File.WriteAllTextAsync(Path.Combine(directory.Path, "settings.json"), invalidSettings,
+            TestContext.Current.CancellationToken);
+
+        var restored = store.Load().Settings;
+
+        Assert.Equal(4, restored.MessageTextScale);
+        Assert.Equal(1.8, restored.PinyinTextScale);
     }
 
     private static T Find<T>(Control view, string name) where T : Control

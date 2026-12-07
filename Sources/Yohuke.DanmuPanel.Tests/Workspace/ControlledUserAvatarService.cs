@@ -13,6 +13,8 @@ internal sealed class ControlledUserAvatarService : IUserAvatarService
     internal Action<long, string>? OnInvalidate { get; set; }
     internal Func<long, string, CancellationToken, Task> OnInvalidateAsync { get; set; } = (_, _, _) => Task.CompletedTask;
 
+    public CancellationToken ShutdownToken { get; init; }
+
     public event Action<long>? AvatarChanged
     {
         add

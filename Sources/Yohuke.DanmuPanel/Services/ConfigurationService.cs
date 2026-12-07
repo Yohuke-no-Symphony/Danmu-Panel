@@ -43,6 +43,7 @@ public sealed class ConfigurationService
         DanmuRegexFilter.Validate(configuration.Settings.DanmuRegexFilter);
         SpecialAttentionSettingsValidator.Validate(configuration.Settings.SpecialAttention);
         MessageColumnSettingsValidator.Validate(configuration.Settings.MessageColumns);
+        MessageTextScaleSettingsValidator.Validate(configuration.Settings);
         MessageRetentionSettingsValidator.Validate(configuration.Settings.MessageRetentionCount);
         MessageSortSettingsValidator.Validate(configuration.Settings.MessageSorting);
         TranslationCacheSettingsValidator.Validate(configuration.Settings.Translation);
@@ -112,6 +113,7 @@ public sealed class ConfigurationService
                 DanmuRegexFilter.Validate(settings.DanmuRegexFilter);
                 SpecialAttentionSettingsValidator.Validate(settings.SpecialAttention);
                 MessageColumnSettingsValidator.Validate(settings.MessageColumns);
+                MessageTextScaleSettingsValidator.Validate(settings);
                 MessageRetentionSettingsValidator.Validate(settings.MessageRetentionCount);
                 MessageSortSettingsValidator.Validate(settings.MessageSorting);
                 TranslationCacheSettingsValidator.Validate(settings.Translation);

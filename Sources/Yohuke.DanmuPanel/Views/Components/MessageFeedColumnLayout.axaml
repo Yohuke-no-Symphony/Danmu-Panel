@@ -3,6 +3,7 @@
       xmlns:components="using:Yohuke.DanmuPanel.Views.Components"
       x:Class="Yohuke.DanmuPanel.Views.Components.MessageFeedColumnLayout"
       x:DataType="components:MessageFeedColumnLayout" x:Name="Root"
+      BodyFontSize="{DynamicResource MessageFontSizeBody}"
       ColumnDefinitions="Auto,2*,Auto,3*" ColumnSpacing="0" ClipToBounds="True" Classes="danmuFeedLayout">
     <components:MessageColumnSplitter x:Name="ColumnSplitter" Grid.Column="2"
                                       IsVisible="{Binding CanResize, ElementName=Root}"

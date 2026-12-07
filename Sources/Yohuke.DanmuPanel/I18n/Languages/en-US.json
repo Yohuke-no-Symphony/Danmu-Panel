@@ -447,6 +447,8 @@
     "Settings.DanmuPinyin": "Show tonal Pinyin for chat message text",
     "Settings.SuperChatPinyin": "Show tonal Pinyin for SC text",
     "Settings.PinyinLayout": "Pinyin layout",
+    "Settings.PinyinTextScale": "Additional pinyin scale (%)",
+    "Settings.PinyinTextScaleHelp": "Scale pinyin further after applying the message panel text scale. 100% uses the resulting size and 200% doubles it.",
     "Settings.MessageTextScale": "Message panel text scale (%)",
     "Settings.MessageTextScaleHelp": "Scale text uniformly across the chat, SC, gift, membership, and red pocket panels.",
     "Settings.PinyinRuby": "Align above each character",

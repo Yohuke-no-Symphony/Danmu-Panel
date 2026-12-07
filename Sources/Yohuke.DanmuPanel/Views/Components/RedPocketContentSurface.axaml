@@ -4,8 +4,7 @@
              xmlns:components="using:Yohuke.DanmuPanel.Views.Components"
              xmlns:i18n="using:Yohuke.DanmuPanel.I18n"
              x:Class="Yohuke.DanmuPanel.Views.Components.RedPocketContentSurface"
-             x:DataType="vm:RedPocketViewModel"
-             FontSize="{DynamicResource MessageFontSizeBody}">
+             x:DataType="vm:RedPocketViewModel">
     <UserControl.Resources>
         <ControlTheme x:Key="WinnerHeaderTheme" TargetType="ToggleButton">
             <Setter Property="MinHeight" Value="0" />
@@ -40,6 +39,9 @@
         </ControlTheme>
     </UserControl.Resources>
     <UserControl.Styles>
+        <Style Selector="TextBlock:not(.danmuFeedMeta)">
+            <Setter Property="FontSize" Value="{DynamicResource MessageFontSizeBody}" />
+        </Style>
         <Style Selector="LucideIcon.winnerChevron">
             <Setter Property="Kind" Value="ChevronRight" />
         </Style>

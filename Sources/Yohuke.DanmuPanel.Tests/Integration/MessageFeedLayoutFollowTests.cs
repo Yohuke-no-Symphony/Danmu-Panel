@@ -21,9 +21,11 @@ public sealed class MessageFeedLayoutFollowTests
     /// <summary>布局变化保留弹幕底部跟随、未读列表顶部和历史阅读的可见消息。</summary>
     [AvaloniaTheory]
     [InlineData(MessageKind.Danmu, nameof(PanelSettings.MessageTextScale), false)]
+    [InlineData(MessageKind.Danmu, nameof(PanelSettings.PinyinTextScale), false)]
     [InlineData(MessageKind.Danmu, nameof(PanelSettings.CompactDanmuDisplay), false)]
     [InlineData(MessageKind.Danmu, nameof(PanelSettings.CompactDanmuWrap), false)]
     [InlineData(MessageKind.Danmu, nameof(PanelSettings.MessageTextScale), true)]
+    [InlineData(MessageKind.Danmu, nameof(PanelSettings.PinyinTextScale), true)]
     [InlineData(MessageKind.Danmu, nameof(PanelSettings.CompactDanmuDisplay), true)]
     [InlineData(MessageKind.Danmu, nameof(PanelSettings.CompactDanmuWrap), true)]
     [InlineData(MessageKind.SuperChat, nameof(PanelSettings.CompactSuperChatWrap), true)]
@@ -42,6 +44,7 @@ public sealed class MessageFeedLayoutFollowTests
         settings.CompactDanmuWrap = setting == nameof(PanelSettings.MessageColumns);
         settings.CompactSuperChatWrap = false;
         settings.AutoScrollLongMessages = false;
+        settings.ShowDanmuPinyin = setting == nameof(PanelSettings.PinyinTextScale);
         var time = DateTimeOffset.FromUnixTimeSeconds(1800000000);
         for (var index = 0; index < 60; index++)
         {
@@ -49,7 +52,9 @@ public sealed class MessageFeedLayoutFollowTests
             {
                 RoomTabId = "layout-room", RoomId = "123", Kind = kind, Time = time.AddSeconds(index),
                 UserName = "viewer", TotalPrice = 30,
-                Content = string.Concat(Enumerable.Repeat($"layout message {index} ", index % 4 + 3))
+                Content = settings.ShowDanmuPinyin
+                    ? $"你好，消息 {index}"
+                    : string.Concat(Enumerable.Repeat($"layout message {index} ", index % 4 + 3))
             }, settings.Reading);
         }
         var errors = new List<Exception>();
@@ -60,6 +65,11 @@ public sealed class MessageFeedLayoutFollowTests
             await view.Model.SelectRoomAsync(new() { Id = "layout-room", RoomId = "123" });
             window.Show();
             Pump(window);
+            if (settings.ShowDanmuPinyin)
+            {
+                await view.Model.WaitForPresentationAsync();
+                Pump(window);
+            }
             var list = Assert.Single(view.GetVisualDescendants().OfType<ListBox>(), control => control.Name == "ScrollingMessages");
             var viewer = Assert.Single(list.GetVisualDescendants().OfType<ScrollViewer>(), control => control.TemplatedParent == list);
             var initialOffset = kind == MessageKind.Danmu ? viewer.ScrollBarMaximum.Y : 0;
@@ -122,6 +132,9 @@ public sealed class MessageFeedLayoutFollowTests
         {
             case nameof(PanelSettings.MessageTextScale):
                 settings.MessageTextScale = 1.5;
+                break;
+            case nameof(PanelSettings.PinyinTextScale):
+                settings.PinyinTextScale = 2;
                 break;
             case nameof(PanelSettings.CompactDanmuDisplay):
                 settings.CompactDanmuDisplay = false;

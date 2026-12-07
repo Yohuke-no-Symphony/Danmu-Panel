@@ -5,9 +5,11 @@
            x:Class="Yohuke.DanmuPanel.Views.Components.MessageIdentitySurface"
            x:DataType="vm:MessageItemViewModel" LastChildFill="True"
            VerticalAlignment="Center" Classes="danmuFeedIdentity">
-    <TextBlock DockPanel.Dock="Right" Classes="danmuFeedMeta" Text="{Binding Time}" TextTrimming="CharacterEllipsis" />
+    <TextBlock x:Name="Timestamp" DockPanel.Dock="Right" Classes="danmuFeedMeta"
+               Text="{Binding Time}" TextTrimming="CharacterEllipsis" />
     <Grid ColumnDefinitions="Auto,*" HorizontalAlignment="Stretch">
-        <components:UserAvatarView x:Name="UserAvatar" UserUid="{Binding UserUid}" ShowAvatar="{Binding ShowUserAvatars}" />
+        <components:UserAvatarView x:Name="UserAvatar" UserUid="{Binding UserUid}"
+                                   ShowAvatar="{Binding ShowUserAvatars}" ClipToBounds="True" />
         <StackPanel Grid.Column="1" VerticalAlignment="Center">
             <components:PinyinLoadingPlaceholder Classes="namePinyinPending" Length="4" HorizontalAlignment="Left"
                 IsVisible="{Binding IsNamePinyinPending}" FontSize="{DynamicResource MessageFontSizePinyin}"

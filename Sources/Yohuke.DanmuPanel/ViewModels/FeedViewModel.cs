@@ -48,7 +48,8 @@ public sealed partial class FeedViewModel : ObservableObject, IDisposable
     private bool showUserAvatars;
     private bool showFanMedals;
     private bool hideFanMedalName;
-    private double messageTextScale = 1;
+    private double messageTextScale = PanelSettings.DEFAULT_TEXT_SCALE;
+    private double pinyinTextScale = PanelSettings.DEFAULT_TEXT_SCALE;
     private MessageDisplaySettings? displaySettings;
     private readonly HashSet<string> translationRequested = new();
     public ObservableCollection<MessageItemViewModel> Items { get; } = new FeedCollection<MessageItemViewModel>();
@@ -95,6 +96,7 @@ public sealed partial class FeedViewModel : ObservableObject, IDisposable
     public bool IsCompactMessageWrap => isCompactMessageWrap;
     public bool IsCompactSuperChatWrap => isCompactSuperChatWrap;
     public double MessageTextScale => messageTextScale;
+    public double PinyinTextScale => pinyinTextScale;
     /// <summary>历史加载占位与真实消息共用的头像显示偏好。</summary>
     public bool ShowUserAvatars => showUserAvatars;
     /// <summary>历史加载占位与真实弹幕共用的粉丝牌显示偏好。</summary>
@@ -436,6 +438,7 @@ public sealed partial class FeedViewModel : ObservableObject, IDisposable
         SetProperty(ref isCompactMessageWrap, settings.CompactDanmuWrap, nameof(IsCompactMessageWrap));
         SetProperty(ref isCompactSuperChatWrap, settings.CompactSuperChatWrap, nameof(IsCompactSuperChatWrap));
         SetProperty(ref messageTextScale, settings.MessageTextScale, nameof(MessageTextScale));
+        SetProperty(ref pinyinTextScale, settings.PinyinTextScale, nameof(PinyinTextScale));
         SetProperty(ref showUserAvatars, settings.ShowUserAvatars, nameof(ShowUserAvatars));
         SetProperty(ref showFanMedals, settings.ShowFanMedals, nameof(ShowFanMedals));
         SetProperty(ref hideFanMedalName, settings.HideFanMedalName, nameof(HideFanMedalName));

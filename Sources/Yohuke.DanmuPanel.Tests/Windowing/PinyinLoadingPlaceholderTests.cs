@@ -12,6 +12,7 @@ using Yohuke.DanmuPanel.Models.Translation;
 using Yohuke.DanmuPanel.Services;
 using Yohuke.DanmuPanel.Tests.Integration;
 using Yohuke.DanmuPanel.Tests.Messages;
+using Yohuke.DanmuPanel.ViewModels;
 using Yohuke.DanmuPanel.Views;
 using Yohuke.DanmuPanel.Views.Components;
 
@@ -95,6 +96,7 @@ public sealed class PinyinLoadingPlaceholderTests
                 Assert.True(control.IsShimmering);
                 Assert.False(control.IsHitTestVisible);
                 Assert.Empty(control.GetVisualDescendants().OfType<TextBlock>());
+                Assert.Equal(10, control.FontSize);
                 Assert.InRange(control.Bounds.Height, 1, 20);
                 Assert.InRange(control.Bounds.Width, 1, 80);
             });
@@ -111,6 +113,22 @@ public sealed class PinyinLoadingPlaceholderTests
                 preview!.Save(Path.Combine(previewDirectory,
                     $"pinyin-loading-{(compact ? "compact" : "normal")}-{pinyinLayout}.png"));
             }
+
+            configuration.Settings.MessageTextScale = 5;
+            configuration.Settings.PinyinTextScale = 2;
+            var scaleApplied = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            view.Model.PropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName == nameof(FeedViewModel.PinyinTextScale))
+                {
+                    scaleApplied.TrySetResult();
+                }
+            };
+            await runtime.ApplySettingsAsync();
+            await scaleApplied.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Pump(window);
+            Assert.All(waiting, control => Assert.Equal(100, control.FontSize));
+            Assert.Equal(100, original.PinyinFontSize);
 
             pinyin.Release.TrySetResult();
             await view.Model.WaitForPresentationAsync().WaitAsync(TimeSpan.FromSeconds(10));

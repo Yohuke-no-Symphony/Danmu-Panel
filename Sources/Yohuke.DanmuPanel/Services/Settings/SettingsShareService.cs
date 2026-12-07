@@ -55,6 +55,7 @@ public sealed class SettingsShareService
         target.ShowDanmuPinyin = settings.ShowDanmuPinyin;
         target.ShowSuperChatPinyin = settings.ShowSuperChatPinyin;
         target.PinyinLayout = settings.PinyinLayout;
+        target.PinyinTextScale = settings.PinyinTextScale;
         target.MessageTextScale = settings.MessageTextScale;
         target.MessageColumns = settings.MessageColumns;
         target.MessageRetentionCount = settings.MessageRetentionCount;
@@ -126,7 +127,6 @@ public sealed class SettingsShareService
     {
         if (settings is null || string.IsNullOrWhiteSpace(settings.Language) ||
             settings.Theme is not ("system" or "light" or "dark") ||
-            !double.IsFinite(settings.MessageTextScale) || settings.MessageTextScale is < 0.5 or > 2 ||
             !Enum.IsDefined(settings.PinyinLayout))
         {
             throw new InvalidDataException("The appearance or message display settings are invalid.");
@@ -137,6 +137,7 @@ public sealed class SettingsShareService
         DanmuRegexFilter.Validate(settings.DanmuRegexFilter);
         SpecialAttentionSettingsValidator.Validate(settings.SpecialAttention);
         MessageColumnSettingsValidator.Validate(settings.MessageColumns);
+        MessageTextScaleSettingsValidator.Validate(settings);
         MessageRetentionSettingsValidator.Validate(settings.MessageRetentionCount);
         MessageSortSettingsValidator.Validate(settings.MessageSorting);
         var reading = settings.Reading;

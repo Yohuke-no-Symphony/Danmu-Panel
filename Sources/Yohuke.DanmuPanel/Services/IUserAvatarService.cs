@@ -3,6 +3,9 @@ namespace Yohuke.DanmuPanel.Services;
 /// <summary>提供按用户共享的头像缓存和后台更新通知。</summary>
 public interface IUserAvatarService
 {
+    /// <summary>服务开始关闭时取消，可用于结束调用方正在进行的头像加载。</summary>
+    CancellationToken ShutdownToken => CancellationToken.None;
+
     /// <summary>指定用户的头像文件发生变化。</summary>
     event Action<long>? AvatarChanged;
 

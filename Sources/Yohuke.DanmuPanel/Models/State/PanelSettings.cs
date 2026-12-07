@@ -13,6 +13,12 @@ public sealed class PanelSettings
     /// <summary>消息列表允许配置的最大普通记录数量。</summary>
     public const int MAX_MESSAGE_RETENTION_COUNT = 10000;
 
+    internal const double DEFAULT_TEXT_SCALE = 1;
+    internal const double MIN_MESSAGE_TEXT_SCALE = 0.5;
+    internal const double MAX_MESSAGE_TEXT_SCALE = 5;
+    internal const double MIN_PINYIN_TEXT_SCALE = DEFAULT_TEXT_SCALE;
+    internal const double MAX_PINYIN_TEXT_SCALE = 2;
+
     public string Language { get; set; } = "system";
     public string Theme { get; set; } = "system";
     public ColorSchemeSettings ColorScheme { get; set; } = new();
@@ -43,8 +49,11 @@ public sealed class PanelSettings
     /// <summary>用户名、礼物名、弹幕及 SC 共用的拼音排版，默认在汉字上方逐字对齐。</summary>
     public PinyinLayoutMode PinyinLayout { get; set; } = PinyinLayoutMode.Ruby;
 
-    /// <summary>弹幕、SC、礼物及舰长面板共用的文字缩放比例，默认 1。</summary>
-    public double MessageTextScale { get; set; } = 1;
+    /// <summary>在消息面板文字缩放基础上额外应用于拼音的倍率。</summary>
+    public double PinyinTextScale { get; set; } = DEFAULT_TEXT_SCALE;
+
+    /// <summary>弹幕、SC、礼物、舰长及红包面板共用的文字缩放比例。</summary>
+    public double MessageTextScale { get; set; } = DEFAULT_TEXT_SCALE;
 
     /// <summary>宽松与紧凑布局分别记忆消息分栏比例，粉丝牌保持固定宽度。</summary>
     public MessageColumnSettings MessageColumns { get; set; } = new();

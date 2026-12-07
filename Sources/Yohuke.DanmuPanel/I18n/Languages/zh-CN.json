@@ -446,6 +446,8 @@
     "Settings.DanmuPinyin": "为弹幕正文标注带声调拼音",
     "Settings.SuperChatPinyin": "为 SC 正文标注带声调拼音",
     "Settings.PinyinLayout": "拼音排版",
+    "Settings.PinyinTextScale": "拼音额外缩放（%）",
+    "Settings.PinyinTextScaleHelp": "以消息面板缩放后的拼音字号为基准。100% 使用该字号，200% 放大到两倍。",
     "Settings.MessageTextScale": "消息面板文字缩放（%）",
     "Settings.MessageTextScaleHelp": "统一缩放弹幕、SC、礼物、舰长及红包面板的文字。",
     "Settings.PinyinRuby": "逐字对齐（拼音在上）",

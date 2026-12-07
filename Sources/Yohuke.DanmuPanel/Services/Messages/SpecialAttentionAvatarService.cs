@@ -11,6 +11,9 @@ internal sealed class SpecialAttentionAvatarService(AvatarCacheService images, I
     private event Action<long>? knownAvatarChanged;
 
     /// <inheritdoc />
+    public CancellationToken ShutdownToken => fallback.ShutdownToken;
+
+    /// <inheritdoc />
     public event Action<long>? AvatarChanged
     {
         add

@@ -383,8 +383,12 @@ public sealed class SettingsShareServiceTests
     [InlineData("\"MessageColumns\":{\"Guard\":{\"CompactIdentityRatio\":1}}")]
     [InlineData("\"PinyinLayout\":2")]
     [InlineData("\"MessageTextScale\":0.49")]
-    [InlineData("\"MessageTextScale\":2.01")]
+    [InlineData("\"MessageTextScale\":5.01")]
     [InlineData("\"MessageTextScale\":\"1\"")]
+    [InlineData("\"PinyinTextScale\":0.99")]
+    [InlineData("\"PinyinTextScale\":2.01")]
+    [InlineData("\"PinyinTextScale\":1e309")]
+    [InlineData("\"PinyinTextScale\":\"1\"")]
     [InlineData("\"MessageRetentionCount\":0")]
     [InlineData("\"MessageRetentionCount\":-1")]
     [InlineData("\"MessageRetentionCount\":10001")]
@@ -425,14 +429,15 @@ public sealed class SettingsShareServiceTests
 
     /// <summary>控件边界数值和自定义语言代码保持可迁移。</summary>
     [Theory]
-    [InlineData(0.5, 0)]
-    [InlineData(2, 1000000000)]
-    public async Task SupportedNumericBoundariesAreAccepted(double scale, int giftMinimum)
+    [InlineData(0.5, 1, 0)]
+    [InlineData(5, 2, 1000000000)]
+    public async Task SupportedNumericBoundariesAreAccepted(double scale, double pinyinScale, int giftMinimum)
     {
         var settings = JsonSerializer.Serialize(new PanelSettings
         {
             Language = "custom-language",
             MessageTextScale = scale,
+            PinyinTextScale = pinyinScale,
             Reading = new() { GiftAutoPinMinimum = giftMinimum }
         });
         await using var stream = OpenPackage(settings);
@@ -440,6 +445,7 @@ public sealed class SettingsShareServiceTests
         var imported = await new SettingsShareService().ImportAsync(stream);
 
         Assert.Equal(scale, imported.MessageTextScale);
+        Assert.Equal(pinyinScale, imported.PinyinTextScale);
         Assert.Equal(giftMinimum, imported.Reading.GiftAutoPinMinimum);
         Assert.Equal("custom-language", imported.Language);
     }
@@ -512,6 +518,7 @@ public sealed class SettingsShareServiceTests
             ShowSuperChatPinyin = true,
             PinyinLayout = PinyinLayoutMode.SeparateLine,
             MessageTextScale = 1.5,
+            PinyinTextScale = 1.7,
             MessageRetentionCount = 475,
             MessageColumns = new()
             {

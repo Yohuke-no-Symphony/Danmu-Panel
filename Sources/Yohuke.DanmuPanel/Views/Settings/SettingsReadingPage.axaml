@@ -25,9 +25,10 @@
                     </settings:SettingsRow>
                     <settings:SettingsRow Label="{Loc Key=Settings.MessageTextScale}" ToolTip.Tip="{Loc Key=Settings.MessageTextScaleHelp}">
                         <NumericUpDown x:Name="MessageTextScaleInput"
+                                       AutomationProperties.Name="{Loc Key=Settings.MessageTextScale}"
                                        Value="{Binding MessageTextScale, Mode=TwoWay}"
-                                       Minimum="50"
-                                       Maximum="200"
+                                       Minimum="{Binding MinimumMessageTextScale}"
+                                       Maximum="{Binding MaximumMessageTextScale}"
                                        Increment="10"
                                        FormatString="0" />
                     </settings:SettingsRow>
@@ -193,6 +194,15 @@
                         </ToolTip.Tip>
                         <ComboBox x:Name="PinyinLayoutComboBox" SelectedIndex="{Binding PinyinLayout, Mode=TwoWay}" HorizontalAlignment="Stretch"
                                   ItemsSource="{Binding PinyinLayoutOptions}" ItemTemplate="{StaticResource SettingsChoiceTemplate}" />
+                    </settings:SettingsRow>
+                    <settings:SettingsRow Label="{Loc Key=Settings.PinyinTextScale}" ToolTip.Tip="{Loc Key=Settings.PinyinTextScaleHelp}">
+                        <NumericUpDown x:Name="PinyinTextScaleInput"
+                                       AutomationProperties.Name="{Loc Key=Settings.PinyinTextScale}"
+                                       Value="{Binding PinyinTextScale, Mode=TwoWay}"
+                                       Minimum="{Binding MinimumPinyinTextScale}"
+                                       Maximum="{Binding MaximumPinyinTextScale}"
+                                       Increment="10"
+                                       FormatString="0" />
                     </settings:SettingsRow>
                 </StackPanel>
             </settings:SettingsCard>

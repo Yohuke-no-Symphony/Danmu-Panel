@@ -278,6 +278,7 @@ public sealed class UserAvatarServiceTests
             return "";
         });
         await using var service = new UserAvatarService(new(directory.Path), images, source);
+        Assert.False(service.ShutdownToken.IsCancellationRequested);
         var request = service.GetAvatarAsync(123);
         await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
         var disposing = service.DisposeAsync().AsTask();
@@ -285,6 +286,7 @@ public sealed class UserAvatarServiceTests
         Assert.False(source.IsDisposed);
         Assert.False(disposing.IsCompleted);
         finish.SetResult();
+        Assert.True(service.ShutdownToken.IsCancellationRequested);
         await disposing.WaitAsync(TimeSpan.FromSeconds(5));
 
         Assert.Equal("", await request);

@@ -59,13 +59,19 @@ public sealed class SpecialAttentionAvatarServiceTests
     {
         using var directory = new MessageStoreTestDirectory();
         using var images = new AvatarCacheService(new(directory.Path));
-        var fallback = new ControlledUserAvatarService { Resolve = (_, token) =>
+        using var shutdown = new CancellationTokenSource();
+        var fallback = new ControlledUserAvatarService
         {
-            token.ThrowIfCancellationRequested();
-            return Task.FromResult("shared.png");
-        } };
+            ShutdownToken = shutdown.Token,
+            Resolve = (_, token) =>
+            {
+                token.ThrowIfCancellationRequested();
+                return Task.FromResult("shared.png");
+            }
+        };
         var service = new SpecialAttentionAvatarService(images, fallback);
 
+        Assert.Equal(shutdown.Token, service.ShutdownToken);
         Assert.Equal("shared.png", await service.GetAvatarAsync(42));
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();

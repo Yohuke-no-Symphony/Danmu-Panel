@@ -432,6 +432,48 @@ public sealed class MessageFeedColumnResizeTests
         }
     }
 
+    /// <summary>最大倍率的窄弹幕面板为正文保留一字宽度，拉宽后恢复粉丝牌宽度。</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task MaximumScaleFitsMedalsToTheAvailableWidth(bool compact)
+    {
+        using var directory = new MessageStoreTestDirectory();
+        await using var runtime = CreateRuntime(directory, compact);
+        var settings = runtime.Configuration.Settings;
+        settings.MessageTextScale = 5;
+        await SeedAsync(runtime, MessageKind.Danmu, 1);
+        var errors = new List<Exception>();
+        var view = new MessageFeedView(runtime, MessageKind.Danmu, errors.Add);
+        var window = new Window { Width = 260, Height = 430, Content = view };
+        try
+        {
+            await ShowAsync(window, view);
+            var ratio = GetRatio(settings, MessageKind.Danmu, compact);
+            var layout = Layout(Assert.Single(Rows(view)));
+            Assert.InRange(Column(layout, 0).Bounds.Width, 1, 329);
+            Assert.InRange(Column(layout, 1).Bounds.Width, 31, layout.Bounds.Width);
+            Assert.InRange(Column(layout, 3).Bounds.Width, 64, layout.Bounds.Width);
+            var name = Assert.Single(Column(layout, 1).GetVisualDescendants().OfType<EmoticonTextBlock>(),
+                text => text.Classes.Contains("danmuFeedUser"));
+            Assert.True(name.Bounds.Width > 0);
+            AssertRatio(layout, ratio);
+
+            window.Width = 900;
+            Pump(window);
+
+            Assert.Equal(330, Column(layout, 0).Bounds.Width);
+            AssertRatio(layout, ratio);
+            Assert.Equal(ratio, GetRatio(settings, MessageKind.Danmu, compact));
+            Assert.Empty(errors);
+        }
+        finally
+        {
+            view.Model.Dispose();
+            window.Close();
+        }
+    }
+
     /// <summary>拖窄正文改变行高时继续跟随底部，历史阅读则保持原消息及像素锚点。</summary>
     [AvaloniaTheory]
     [InlineData(false, false)]
